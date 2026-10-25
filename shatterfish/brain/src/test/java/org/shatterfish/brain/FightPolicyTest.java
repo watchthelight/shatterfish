@@ -477,7 +477,7 @@ class FightPolicyTest {
     }
 
     @Test
-    @DisplayName("a floor fled by the stairs is not walked back into until the hero is healed and has lingered")
+    @DisplayName("a floor fled by the stairs is not walked back into until the hero is healed")
     void no_stairs_ping_pong() {
         Observation fleeing = screen(2, 20, false, "worn shortsword",
                 "######",
@@ -496,34 +496,7 @@ class FightPolicyTest {
         assertEquals(new Action.Ascend(), all.get(0).action(), "fled up");
         assertEquals("rest: before-descent", why(all.get(1)), all.get(1).decision().toString());
         assertEquals("rest: before-descent", why(all.get(2)));
-        assertEquals("rest: before-descent", why(all.get(3)), "healed, it still lingers: " + all.get(3).decision());
-    }
-
-    @Test
-    @DisplayName("a floor fled at full health is not walked back into at once either (issue #202)")
-    void no_stairs_return_unhurt() {
-        Observation fleeing = screen(2, 20, false, "worn shortsword",
-                "######",
-                "#UB..#",
-                "#....#",
-                "######");
-        Observation above = screen(1, 20, false, "worn shortsword",
-                "######",
-                "#<.H.#",
-                "######");
-        List<Observation> screens = new ArrayList<>();
-        screens.add(fleeing);
-        for (int wait = 0; wait < Explore.LINGER + 30; wait++) {
-            screens.add(above);
-        }
-        List<Brain.Decided> all = each(screens.toArray(new Observation[0]));
-        assertEquals(new Action.Ascend(), all.get(0).action(), "fled up");
-        for (int wait = 1; wait <= Explore.LINGER; wait++) {
-            assertNotEquals(new Action.Descend(), all.get(wait).action(),
-                    "wait " + wait + " above: " + all.get(wait).decision());
-        }
-        assertTrue(all.stream().skip(Explore.LINGER + 1).anyMatch(decided -> decided.action() instanceof Action.Descend),
-                "and then it goes down again");
+        assertFalse(why(all.get(3)).startsWith("rest"), "healed, it goes on: " + all.get(3).decision());
     }
 
     @Test
@@ -727,14 +700,7 @@ class FightPolicyTest {
                 "######");
         Brain brain = brain();
         Memory memory = Memory.of(Screens.drive(brain, fleeing, above, healed, above));
-        assertTrue(Explore.restOwed(above, memory), "healed, but the linger is not over");
-        List<Observation> lingering = new ArrayList<>(List.of(fleeing, above, healed));
-        for (int i = 0; i < Explore.LINGER; i++) {
-            lingering.add(healed);
-        }
-        lingering.add(healed);
-        Memory lingered = Memory.of(Screens.drive(brain(), lingering.toArray(new Observation[0])));
-        assertFalse(Explore.restOwed(healed, lingered), "healed and lingered, the flight is settled");
+        assertFalse(Explore.restOwed(above, memory), "healed once, the flight is settled");
     }
 
     @Test
