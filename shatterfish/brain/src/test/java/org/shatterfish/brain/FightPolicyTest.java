@@ -479,7 +479,7 @@ class FightPolicyTest {
     @Test
     @DisplayName("a floor fled by the stairs is not walked back into until the hero is healed")
     void no_stairs_ping_pong() {
-        Observation fleeing = screen(2, 20, false, "worn shortsword",
+        Observation fleeing = screen(2, 19, false, "worn shortsword",
                 "######",
                 "#UB..#",
                 "#....#",
@@ -497,6 +497,23 @@ class FightPolicyTest {
         assertEquals("rest: before-descent", why(all.get(1)), all.get(1).decision().toString());
         assertEquals("rest: before-descent", why(all.get(2)));
         assertFalse(why(all.get(3)).startsWith("rest"), "healed, it goes on: " + all.get(3).decision());
+    }
+
+    @Test
+    @DisplayName("a whole hero does not flee up the stairs: the floor it left is frozen and the fight waits below (issue #202)")
+    void no_stairs_flight_unhurt() {
+        Observation unhurt = screen(2, 20, false, "worn shortsword",
+                "######",
+                "#UB..#",
+                "#....#",
+                "######");
+        Observation hurt = screen(2, 19, false, "worn shortsword",
+                "######",
+                "#UB..#",
+                "#....#",
+                "######");
+        assertNotEquals(new Action.Ascend(), each(unhurt).get(0).action(), "at full health, no stairs flight");
+        assertEquals(new Action.Ascend(), each(hurt).get(0).action(), "hurt, it flees up to heal");
     }
 
     @Test
@@ -664,7 +681,7 @@ class FightPolicyTest {
     @Test
     @DisplayName("the rest before going back down stops for hunger, is capped, and is owed again only after another flight")
     void rest_is_bounded() {
-        Observation fleeing = screen(2, 20, false, "worn shortsword",
+        Observation fleeing = screen(2, 19, false, "worn shortsword",
                 "######",
                 "#UB..#",
                 "#....#",
@@ -781,14 +798,14 @@ class FightPolicyTest {
                 "#.........#",
                 "#<........#",
                 "###########"};
-        Observation two = screen(2, 20, false, "worn shortsword", rows);
+        Observation two = screen(2, 19, false, "worn shortsword", rows);
         int down = cell(two, 5, 1);
         Brain.Decided flees = after(two);
         assertEquals("retreat: stairs", why(flees));
         assertEquals(new Action.Step(down), flees.action(), "on floor 2 the stairs down are nearest");
         assertTrue(Fight.down(two, Memory.START, KNOWLEDGE));
 
-        Observation four = screen(4, 20, false, "worn shortsword", rows);
+        Observation four = screen(4, 19, false, "worn shortsword", rows);
         assertFalse(Fight.down(four, Memory.START, KNOWLEDGE), "floor 5 is Goo's");
         Brain.Decided up = after(four);
         assertEquals("retreat: stairs", why(up), up.decision().toString());

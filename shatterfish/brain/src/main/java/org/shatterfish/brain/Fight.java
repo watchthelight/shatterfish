@@ -417,8 +417,12 @@ final class Fight implements Policy {
         String floor = observation.header().depth() + ":" + observation.header().branch();
         if (!observation.header().sealed() && Memory.count(memory.flights(), floor, 0) < FLIGHTS) {
             boolean down = down(observation, memory, knowledge);
+            // Stairs up only to heal (issue #202): a floor left behind is frozen, hostiles never follow
+            // (InterlevelScene.java:654, Mob.java:1723-1743), so a whole hero fleeing up finds the same
+            // fight waiting on the way back down.
+            boolean hurt = observation.hero().hp() < observation.hero().ht();
             java.util.function.Predicate<TransitionView> stairs = transition -> transition.kind()
-                    == TransitionKind.REGULAR_ENTRANCE || (down && transition.kind() == TransitionKind.REGULAR_EXIT);
+                    == TransitionKind.REGULAR_ENTRANCE && hurt || (down && transition.kind() == TransitionKind.REGULAR_EXIT);
             for (TransitionView transition : map.transitions()) {
                 if (transition.cell() != hero) {
                     continue;
