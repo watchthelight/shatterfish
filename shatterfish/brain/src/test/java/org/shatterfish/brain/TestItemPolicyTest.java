@@ -724,10 +724,10 @@ class TestItemPolicyTest {
         TestItem policy = new TestItem(Screens.CODEX);
         Memory justTested = after(3, 0, -1, List.of(), List.of());
         Observation locked = screen(1, row(3, -1, -1),
-                Screens.heroAt(1, 12, 20, List.of(new BuffView(TestItem.LOCKED, false, 0))), List.of(), List.of(),
+                Screens.heroAt(1, 12, 20, List.of(new BuffView(TestItem.LOCKED, false, 0))), List.of(RATION), List.of(),
                 List.of(), List.of(), new Action.Rest(true));
         assertFalse(policy.enters(locked, justTested), "floor is locked");
-        Observation open = screen(1, row(3, -1, -1), Screens.heroAt(1, 12, 20, List.of()), List.of(), List.of(),
+        Observation open = screen(1, row(3, -1, -1), Screens.heroAt(1, 12, 20, List.of()), List.of(RATION), List.of(),
                 List.of(), List.of(), new Action.Rest(true));
         assertTrue(policy.enters(open, justTested));
         Memory retreated = justTested.avoiding(new Memory.Avoid(1, 0, 2, 2, 50));
@@ -824,6 +824,22 @@ class TestItemPolicyTest {
         Observation hungry = screen(1, row(3, -1, -1), hungry(1, 12, 20), List.of(), List.of(), List.of(), List.of(),
                 new Action.Rest(true));
         assertFalse(policy.enters(hungry, justTested), "a hungry hero does not rest for it");
+    }
+
+    @Test
+    @DisplayName("while food is tight, a rest after a test is owed only under half health (issue #219)")
+    void rest_after_a_test_waits_while_food_is_tight() {
+        TestItem policy = new TestItem(Screens.CODEX);
+        Memory justTested = after(3, 0, -1, List.of(), List.of());
+        Observation scratched = screen(1, row(3, -1, -1), Screens.heroAt(1, 12, 20, List.of()), List.of(), List.of(),
+                List.of(), List.of(), new Action.Rest(true), new Action.Search());
+        assertFalse(policy.enters(scratched, justTested), "no food held: the rest waits for the stairs");
+        Observation badly = screen(1, row(3, -1, -1), Screens.heroAt(1, 9, 20, List.of()), List.of(), List.of(),
+                List.of(), List.of(), new Action.Rest(true), new Action.Search());
+        assertTrue(policy.enters(badly, justTested), "under half health the rest is still owed");
+        Observation fed = screen(1, row(3, -1, -1), Screens.heroAt(1, 12, 20, List.of()), List.of(RATION), List.of(),
+                List.of(), List.of(), new Action.Rest(true), new Action.Search());
+        assertTrue(policy.enters(fed, justTested), "with food in the pack the rest is owed as before");
     }
 
     @Test
