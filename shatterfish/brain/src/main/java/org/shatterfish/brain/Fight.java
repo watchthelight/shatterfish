@@ -241,6 +241,11 @@ final class Fight implements Policy {
         RunLog.Choice dodge = Goo.dodge(observation, memory, offered);
         if (dodge != null) {
             ranked.add(dodge);
+        } else if (Descend.lever('d')) {
+            RunLog.Choice lure = Goo.lure(observation, memory, offered);
+            if (lure != null) {
+                ranked.add(lure);
+            }
         }
         if (!adjacent.isEmpty()) {
             RunLog.Choice attack = attack(observation, adjacent);

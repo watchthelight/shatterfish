@@ -249,6 +249,10 @@ public final class Brain {
         if (decision != null && Descend.NAME.equals(decision.policy()) && decided.action() instanceof Action.Rest) {
             memory = memory.resting();
         }
+        if (decision != null && Explore.NAME.equals(decision.policy()) && decided.action() instanceof Action.Rest
+                && decision.chosen().why().equals("rest: boss")) {
+            memory = memory.resting();
+        }
         int depth = observation.header().depth();
         int branch = observation.header().branch();
         // An Unlock the descend Policy handed over at a locked exit (issue #163's fairness review),

@@ -121,6 +121,9 @@ final class Heal implements Policy {
             return null;
         }
         List<ItemView> items = observation.inventory().items();
+        if (Descend.lever('b') && !low && kept(observation, knowledge)) {
+            return null;
+        }
         for (int index = 0; index < items.size(); index++) {
             ItemView item = items.get(index);
             if (!item.name().equals(POTION)) {
@@ -132,6 +135,24 @@ final class Heal implements Policy {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether the last potion of healing held is kept for the boss: on the floors before the first boss
+     * floor, one potion is not drunk above the low-health warning.
+     */
+    static boolean kept(Observation observation, Codex.Knowledge knowledge) {
+        if (knowledge.guarantees().isEmpty() || observation.header().branch() != 0
+                || observation.header().depth() >= knowledge.guarantees().get(0).floorsPerSet()) {
+            return false;
+        }
+        int held = 0;
+        for (ItemView item : observation.inventory().items()) {
+            if (item.name().equals(POTION)) {
+                held += item.quantity();
+            }
+        }
+        return held <= 1;
     }
 
     /** What the potion heals in all: {@code (int)(0.8 * HT + 14)} (PotionOfHealing.java:64). */

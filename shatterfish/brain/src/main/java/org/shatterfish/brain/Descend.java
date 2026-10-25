@@ -240,6 +240,21 @@ final class Descend implements Policy {
                 && (observation.header().depth() + 1) % knowledge.guarantees().get(0).floorsPerSet() == 0;
     }
 
+    /** TEMP measurement toggle: levers named in SF_LEVERS. */
+    static boolean lever(char c) {
+        String v = System.getenv("SF_LEVERS");
+        return v != null && v.indexOf(c) >= 0;
+    }
+
+    /** Whether this floor is a boss floor: the last of a set of floors, depth 5 on the main branch. */
+    static boolean bossHere(Observation observation, Codex.Knowledge knowledge) {
+        if (knowledge.guarantees().isEmpty()) {
+            return false;
+        }
+        return observation.header().branch() == 0
+                && observation.header().depth() % knowledge.guarantees().get(0).floorsPerSet() == 0;
+    }
+
     /**
      * The waits this floor is worth: {@link #ALLOWANCE}, and {@link #PER_DROP} for each guaranteed
      * drop expected still on it -- of each drop owed in this set of floors, the share the floors left

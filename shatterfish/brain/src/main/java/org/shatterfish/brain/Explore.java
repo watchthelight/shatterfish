@@ -237,6 +237,16 @@ final class Explore implements Policy {
             }
         }
 
+        // A boss floor spawns nothing (SewerBossLevel.java:133-138) and the boss is behind a door: rest to
+        // full, not starving, before going to meet it.
+        if (Descend.lever('a') && Descend.bossHere(observation, knowledge) && Descend.rests(observation, memory)) {
+            for (Action rest : List.of(new Action.Rest(true), new Action.Rest(false), new Action.Search())) {
+                if (offered.contains(rest)) {
+                    return new RunLog.Choice(rest, Policies.CERTAIN, "rest: boss");
+                }
+            }
+        }
+
         return uncover(observation, memory, offered, searches(observation, memory), frugal(observation, memory));
     }
 

@@ -116,6 +116,55 @@ final class Goo {
         return best == null ? null : new RunLog.Choice(best, Policies.CERTAIN, "dodge: pump");
     }
 
+    /**
+     * Goo regenerates a hit point a turn while it stands on water and is not flying (Goo.java:109-111),
+     * and the screen draws water. With Goo beside the hero on a water cell, a Step to a dry cell two
+     * from Goo that has strictly less water in the eight around it than the hero's own cell: Goo must
+     * step to reach the hero (it spends its turn as the hero spent its own), and the water around the
+     * hero thins at every such Step, so the lure ends. Null when Goo is not beside the hero, not on
+     * water, or no such Step is offered.
+     */
+    static RunLog.Choice lure(Observation observation, Memory memory, List<Action> offered) {
+        int goo = cell(observation);
+        MapSection map = observation.map();
+        int hero = observation.hero().cell();
+        if (goo < 0 || map.tiles().get(goo) != org.shatterfish.api.Tile.WATER || distance(map, hero, goo) != 1) {
+            return null;
+        }
+        int around = wet(map, hero);
+        boolean[] walk = Explore.walkable(observation, memory, false);
+        Action best = null;
+        int fewest = around;
+        for (Action action : offered) {
+            if (action instanceof Action.Step step && walk[step.cell()] && distance(map, step.cell(), goo) == 2
+                    && map.tiles().get(step.cell()) != org.shatterfish.api.Tile.WATER) {
+                int wet = wet(map, step.cell());
+                if (wet < fewest || (wet == fewest && best != null && step.cell() < ((Action.Step) best).cell())) {
+                    best = step;
+                    fewest = wet;
+                }
+            }
+        }
+        return best == null ? null : new RunLog.Choice(best, Policies.CERTAIN, "lure: Goo off water");
+    }
+
+    /** How many of a cell and its eight neighbours the screen draws as water. */
+    private static int wet(MapSection map, int cell) {
+        int width = map.width();
+        int count = 0;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int x = cell % width + dx;
+                int y = cell / width + dy;
+                if (x >= 0 && y >= 0 && x < width && y < map.height()
+                        && map.tiles().get(x + y * width) == org.shatterfish.api.Tile.WATER) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     private static int distance(MapSection map, int a, int b) {
         int width = map.width();
         return Math.max(Math.abs(a % width - b % width), Math.abs(a / width - b / width));
