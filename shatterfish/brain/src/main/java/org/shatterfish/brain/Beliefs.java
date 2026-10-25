@@ -206,7 +206,9 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
         String below = Explore.below(observation);
         int fled = Memory.count(flights, below, 0);
         if (fled > Memory.count(flights, below, 1)) {
-            if (observation.hero().hp() >= observation.hero().ht()) {
+            boolean lingered = Memory.count(flights, below, 2) >= Explore.LINGER
+                    || observation.hero().hunger() != org.shatterfish.api.Hunger.NONE;
+            if (observation.hero().hp() >= observation.hero().ht() && lingered) {
                 add(flights, below, 1, fled - Memory.count(flights, below, 1));
                 flights.removeIf(one -> one.key().equals(below) && one.set() == 2);
             } else if (memory.last().equals("Rest") && memory.at().on(depth, branch)) {

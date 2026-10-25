@@ -316,16 +316,16 @@ final class Explore implements Policy {
 
     /**
      * Whether a rest is owed before going back down (story 4.7): the floor below was fled by the
-     * stairs since the hero was last healed there, its hit points are short, it is neither hungry
-     * nor starving -- a starving hero does not regenerate (Regeneration.java:56) -- and it has not
-     * already rested {@link #RESTS} waits for it.
+     * stairs since the hero was last healed and lingered there, it is neither hungry nor starving -- a
+     * starving hero does not regenerate (Regeneration.java:56) -- and it has not already rested
+     * {@link #RESTS} waits for it when hurt, or {@link #LINGER} waits when whole (issue #202).
      */
     static boolean restOwed(Observation observation, Memory memory) {
         String below = below(observation);
         return Memory.count(memory.flights(), below, 0) > Memory.count(memory.flights(), below, 1)
-                && observation.hero().hp() < observation.hero().ht()
                 && observation.hero().hunger() == org.shatterfish.api.Hunger.NONE
-                && Memory.count(memory.flights(), below, 2) < RESTS;
+                && Memory.count(memory.flights(), below, 2) < (observation.hero().hp() < observation.hero().ht()
+                        ? RESTS : LINGER);
     }
 
     /** The key of the floor below this one, as the Memory counts flights. */
@@ -335,6 +335,14 @@ final class Explore implements Policy {
 
     /** The most waits the hero rests before going back to a floor it fled. */
     static final int RESTS = 50;
+
+    /**
+     * The fewest waits the hero stays on the floor above one it fled by the stairs, however healthy it is
+     * (issue #202). Whatever it fled is still down the stairs, on the cell it arrives on or beside it, so
+     * going straight back is the same fight at the same strength. An assumption, a tuned margin: a
+     * monster that did not follow has this long to wander off.
+     */
+    static final int LINGER = 20;
 
     /**
      * The most search spots on this floor: {@link #SEARCHES}, or {@link #FRUGAL_SEARCHES} while food is
