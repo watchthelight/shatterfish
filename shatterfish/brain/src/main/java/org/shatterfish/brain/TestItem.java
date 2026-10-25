@@ -306,7 +306,7 @@ final class TestItem implements Policy {
      * drink or read this Policy handed over, the hero short of full health and neither hungry nor
      * starving -- a starving hero does not regenerate (Regeneration.java:56). While food is tight
      * ({@link Explore#frugal}) it is owed only under half health: a rest is ten turns a hit point
-     * (Regeneration.java:44) and a turn is a point of hunger (Hunger.java:88-95), while walking
+     * (Regeneration.java:44) and a turn is a point of hunger (Hunger.java:88-95, less under Shadows or a salt cube), while walking
      * regenerates as well, and the Descend Policy rests to full before the stairs.
      */
     static boolean restOwed(Observation observation, Memory memory) {
