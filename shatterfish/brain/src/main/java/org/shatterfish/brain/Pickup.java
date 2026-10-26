@@ -140,7 +140,7 @@ final class Pickup implements Policy {
             return false;
         }
         var hero = observation.hero();
-        if (Beliefs.untitled(heap.item()).equals(DEWDROP) && hero.hp() >= hero.ht()) {
+        if (Beliefs.untitled(heap.item()).equals(DEWDROP) && hero.hp() >= hero.ht() && !Dew.room(observation)) {
             return false;
         }
         return observation.actors().actors().stream().noneMatch(actor -> actor.cell() == heap.cell());

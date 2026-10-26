@@ -194,6 +194,10 @@ final class Descend implements Policy {
 
     /** A rest before going down, when {@link #rests} allows one and the screen offers it; else null. */
     private static RunLog.Choice rest(Observation observation, Memory memory, List<Action> offered) {
+        RunLog.Choice dew = Dew.drink(observation, offered, "descent");
+        if (dew != null) {
+            return dew;
+        }
         if (!rests(observation, memory)) {
             return null;
         }

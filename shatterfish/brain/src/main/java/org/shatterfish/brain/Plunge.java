@@ -108,6 +108,10 @@ final class Plunge implements Policy {
 
     /** A rest toward the hit points the jump needs, or null when the hero cannot regenerate or none is offered. */
     private static RunLog.Choice restFirst(Observation observation, List<Action> offered) {
+        RunLog.Choice dew = Dew.drink(observation, offered, "chasm");
+        if (dew != null) {
+            return dew;
+        }
         if (observation.hero().hunger() == Hunger.STARVING) {
             return null;
         }

@@ -278,6 +278,10 @@ final class TestItem implements Policy {
             }
         }
         if (settled && restOwed(observation, memory)) {
+            RunLog.Choice dew = Dew.drink(observation, offered, "after-test");
+            if (dew != null) {
+                return new Plan("", 0, dew);
+            }
             for (Action rest : List.of(new Action.Rest(true), new Action.Search())) {
                 if (offered.contains(rest)) {
                     return new Plan("", 0, new RunLog.Choice(rest, Policies.CERTAIN, "rest: after-test"));

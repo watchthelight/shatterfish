@@ -289,7 +289,7 @@ public final class Brain {
         // A drink the heal Policy handed over (story 4.9): the heal lands over the next turns with no
         // buff icon, and the floating heal text the game shows is not in the Observation, so the heal
         // Policy counts the waits since.
-        if (decision != null && Heal.NAME.equals(decision.policy())) {
+        if (decision != null && Heal.NAME.equals(decision.policy()) && !Dew.isDrink(decided.action())) {
             memory = memory.drinking();
         }
         // A test handed over (story 4.10): which appearance, how many were held, and the Step's cell

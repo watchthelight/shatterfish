@@ -126,6 +126,11 @@ final class Heal implements Policy {
                 && Fight.retreat(observation, memory, offered, enemies, knowledge) != null) {
             return null;
         }
+        // The waterskin first: a drink heals at once and the skin fills again, where the potion is gone for good.
+        RunLog.Choice dew = Dew.drink(observation, offered, "heal " + hero.hp() + "/" + danger);
+        if (dew != null) {
+            return dew;
+        }
         List<ItemView> items = observation.inventory().items();
         for (int index = 0; index < items.size(); index++) {
             ItemView item = items.get(index);

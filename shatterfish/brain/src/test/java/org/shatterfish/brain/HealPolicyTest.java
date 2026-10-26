@@ -37,7 +37,7 @@ class HealPolicyTest {
     }
 
     /** The hero at {@code hp} of 20 in a corridor drawn by {@code row}, holding {@code items}. */
-    private static Observation fight(int hp, String row, ItemView... items) {
+    static Observation fight(int hp, String row, ItemView... items) {
         return EatPolicyTest.holding(FightPolicyTest.screen(1, hp, false, "worn shortsword", Hunger.NONE,
                 "#".repeat(row.length()), row, "#".repeat(row.length())), items);
     }

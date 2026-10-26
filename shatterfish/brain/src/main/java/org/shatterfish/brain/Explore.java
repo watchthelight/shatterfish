@@ -230,6 +230,10 @@ final class Explore implements Policy {
         // anything else, so the plan that leads back down does not return to the fight it left at
         // the health it left with.
         if (restOwed(observation, memory)) {
+            RunLog.Choice dew = Dew.drink(observation, offered, "before-descent");
+            if (dew != null) {
+                return dew;
+            }
             for (Action rest : List.of(new Action.Rest(true), new Action.Rest(false), new Action.Search())) {
                 if (offered.contains(rest)) {
                     return new RunLog.Choice(rest, Policies.CERTAIN, "rest: before-descent");
