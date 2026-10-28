@@ -61,6 +61,13 @@ final class Goo {
     @Heuristic("goo-pump")
     static final int RECENT = 3;
 
+    /**
+     * How many cells of room (see {@link #openness}) a dodge may give up to draw Goo over less water: of the
+     * plans that finish, only those within this many cells of the roomiest are compared on water.
+     */
+    @Heuristic("goo-pump")
+    static final int DRY_SLACK = 3;
+
     private Goo() {
     }
 
@@ -124,21 +131,30 @@ final class Goo {
             return null;
         }
         boolean[] walk = Explore.walkable(observation, memory, false);
-        Action.Step best = null;
-        int bestOpen = -1;
+        List<Action.Step> steps = new java.util.ArrayList<>();
+        List<int[]> scores = new java.util.ArrayList<>();
+        int roomiest = -1;
         for (Action action : offered) {
             if (!(action instanceof Action.Step step) || step.cell() >= walk.length || !walk[step.cell()]) {
                 continue;
             }
             int away = distance(map, step.cell(), goo);
             int open;
+            int wet;
             if (away > REACH) {
                 open = openness(map, walk, step.cell());
+                wet = wet(map, walk, step.cell(), goo);
             } else if (now == 1 && away == REACH) {
                 open = -1;
+                wet = Integer.MAX_VALUE;
                 for (int next : neighbours(map, step.cell())) {
                     if (walk[next] && distance(map, next, goo) > REACH) {
-                        open = Math.max(open, openness(map, walk, next));
+                        int room = openness(map, walk, next);
+                        int soak = wet(map, walk, next, goo);
+                        if (open < 0 || soak < wet || (soak == wet && room > open)) {
+                            open = room;
+                            wet = soak;
+                        }
                     }
                 }
                 if (open < 0) {
@@ -147,12 +163,63 @@ final class Goo {
             } else {
                 continue;
             }
-            if (open > bestOpen || (open == bestOpen && best != null && step.cell() < best.cell())) {
+            steps.add(step);
+            scores.add(new int[] {open, wet});
+            roomiest = Math.max(roomiest, open);
+        }
+        Action.Step best = null;
+        int bestWet = Integer.MAX_VALUE;
+        int bestOpen = -1;
+        for (int i = 0; i < steps.size(); i++) {
+            int open = scores.get(i)[0];
+            int wet = scores.get(i)[1];
+            if (open < roomiest - DRY_SLACK) {
+                continue;
+            }
+            Action.Step step = steps.get(i);
+            if (best == null || wet < bestWet || (wet == bestWet && (open > bestOpen
+                    || (open == bestOpen && step.cell() < best.cell())))) {
                 best = step;
+                bestWet = wet;
                 bestOpen = open;
             }
         }
         return best;
+    }
+
+    /**
+     * The cells of water Goo walks over to come to the hero on {@code hero} ({@link #arrival}'s walk): it heals
+     * a point on every turn it starts in water (Goo.java:109-125), so a dodge that draws it through water
+     * hands back some of what the hero's blows took. Counts the cells the walk enters, the last included.
+     */
+    static int wet(MapSection map, boolean[] walk, int hero, int goo) {
+        int width = map.width();
+        int at = goo;
+        int wet = 0;
+        for (int turn = 0; turn < 24 && distance(map, at, hero) > 1; turn++) {
+            int best = -1;
+            long bestScore = Long.MAX_VALUE;
+            for (int next : neighbours(map, at)) {
+                if (!walk[next] || next == hero) {
+                    continue;
+                }
+                long dx = next % width - hero % width;
+                long dy = next / width - hero / width;
+                long score = distance(map, next, hero) * 1000L + dx * dx + dy * dy;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = next;
+                }
+            }
+            if (best < 0 || bestScore >= distance(map, at, hero) * 1000L + 1000L) {
+                break;
+            }
+            at = best;
+            if (map.tiles().get(at) == org.shatterfish.api.Tile.WATER) {
+                wet++;
+            }
+        }
+        return wet;
     }
 
     /**

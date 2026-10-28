@@ -313,4 +313,25 @@ class GooTest {
         int pocket = 2 + 3 * width;
         assertNotEquals(pocket, ((Action.Step) decided.action()).cell(), "the pocket under the hero's left has no cell three from Goo");
     }
+
+    @Test
+    @DisplayName("a dodge with a dry way and a wet one of the same room takes the dry one, so that Goo is not drawn through water to heal (issue #219)")
+    void dodge_draws_goo_over_dry_ground() {
+        Observation pumped = screen(List.of("You see Goo.", Goo.PUMP),
+                "###########",
+                "#.........#",
+                "#.........#",
+                "#wwwww....#",
+                "#wwwww....#",
+                "#....@....#",
+                "#....r....#",
+                "#.........#",
+                "###########");
+        Memory memory = Beliefs.fold(Memory.START, pumped, Screens.CODEX);
+        Brain.Decided decided = new Brain(Screens.CODEX, Screens.WEIGHTS, 5L).decide(pumped, memory.belief());
+        assertEquals("dodge: pump", decided.decision().chosen().why(), decided.decision().toString());
+        int width = pumped.map().width();
+        int column = ((Action.Step) decided.action()).cell() % width;
+        assertTrue(column >= 5, "the dodge goes to the dry side, column " + column);
+    }
 }
