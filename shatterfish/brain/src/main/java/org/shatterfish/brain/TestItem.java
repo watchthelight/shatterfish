@@ -284,9 +284,19 @@ final class TestItem implements Policy {
                 || reserved(observation.hero().hp(), observation.hero().ht(), verdict.worst().damage()));
     }
 
+    private static int env(String name, int fallback) {
+        String v = System.getenv(name);
+        return v == null ? fallback : Integer.parseInt(v);
+    }
+
+    static final int DT = env("SF_DT", 0);
+    static final int HPM = env("SF_HP", 900);
+    static final int STACK = env("SF_STACK", 1);
+    static final int RES = env("SF_RES", 250);
+
     /** Whether {@code hp} less {@code damage} leaves at least a quarter of {@code ht}. */
     static boolean reserved(int hp, int ht, int damage) {
-        return 4L * ((long) hp - damage) >= ht;
+        return 1000L * ((long) hp - damage) >= (long) RES * ht;
     }
 
     /**
@@ -575,6 +585,10 @@ final class TestItem implements Policy {
                 } else if (odds(guess, GAINS) >= identify.gainOdds()) {
                     verb = DRINK;
                     field = "gain_odds_per_mille";
+                } else if (DT > 0 && depth <= DT && 1000L * observation.hero().hp() >= (long) HPM * observation.hero().ht()
+                        && item.quantity() >= STACK) {
+                    verb = DRINK;
+                    field = "full_hp_test";
                 }
             } else if (item.kind() == ItemKind.SCROLL && guess.kind() == ItemKind.SCROLL && !unreadable
                     && identify.scrollHp(observation.hero().hp(), observation.hero().ht())) {
