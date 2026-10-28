@@ -241,8 +241,36 @@ final class Explore implements Policy {
             }
         }
 
+        // Hurt, with nothing in view (issue #219): rest where it stands before walking on, so the next
+        // enemy to come is met at more than the health the last one left.
+        if (recoverOwed(observation, memory)) {
+            for (Action rest : List.of(new Action.Rest(true), new Action.Search())) {
+                if (offered.contains(rest)) {
+                    return new RunLog.Choice(rest, Policies.CERTAIN, "rest: recover");
+                }
+            }
+        }
+
         return uncover(observation, memory, offered, searches(observation, memory), frugal(observation, memory));
     }
+
+    /**
+     * Whether a calm hero is hurt enough to rest before exploring on (issue #219): under
+     * {@link #RECOVER_PER_MILLE} of its health, neither hungry nor starving (a starving hero does not
+     * regenerate, Regeneration.java:56, and a hungry one is better walking to food), on a floor that is
+     * not locked, and standing where a test may stand ({@link TestItem#settled}: no cloud about to spread
+     * onto it, not in a doorway).
+     */
+    static boolean recoverOwed(Observation observation, Memory memory) {
+        return 1000L * observation.hero().hp() < (long) RECOVER_PER_MILLE * observation.hero().ht()
+                && observation.hero().hunger() != org.shatterfish.api.Hunger.STARVING
+                && !has(observation, TestItem.LOCKED)
+                && TestItem.settled(observation, memory);
+    }
+
+    /** The share of full health, in thousandths, under which a calm hero rests before exploring on. */
+    @Heuristic("regen-rest-explore")
+    static final int RECOVER_PER_MILLE = 300;
 
     /**
      * Frontier first, then a search, with up to {@code limit} spots searched on this floor (issue #183):

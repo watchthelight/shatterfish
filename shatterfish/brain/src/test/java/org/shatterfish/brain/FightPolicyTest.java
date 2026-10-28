@@ -676,6 +676,20 @@ class FightPolicyTest {
     }
 
     @Test
+    @DisplayName("a calm explorer under half health rests before walking on, unless it is hungry (issue #219)")
+    void recover_before_walking_on() {
+        String[] floor = {"###########", "#@.......  ", "###########"};
+        Observation hurt = screen(2, 6, false, "worn shortsword", floor);
+        Observation half = screen(2, 10, false, "worn shortsword", floor);
+        Observation hungry = screen(2, 6, false, "worn shortsword", Hunger.HUNGRY, floor);
+        Brain.Decided rests = each(hurt).get(0);
+        assertTrue(rests.action() instanceof Action.Rest, rests.decision().toString());
+        assertEquals("rest: recover", why(rests));
+        assertFalse(each(half).get(0).action() instanceof Action.Rest, "half health is not under half");
+        assertFalse(each(hungry).get(0).action() instanceof Action.Rest, "a hungry hero walks on to food");
+    }
+
+    @Test
     @DisplayName("the rest before going back down stops for hunger, is capped, and is owed again only after another flight")
     void rest_is_bounded() {
         Observation fleeing = screen(2, 20, false, "worn shortsword",

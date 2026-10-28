@@ -97,6 +97,7 @@ class CoachLineTest {
             Map.entry("explore/away", "away 3"),
             Map.entry("explore/stuck", "rooted"),
             Map.entry("explore/rest", "rest: before-descent"),
+            Map.entry("explore/recover", "rest: recover"),
             Map.entry("plunge/jump", "jump 4"),
             Map.entry("plunge/rest", "rest: chasm"),
             Map.entry("fallback/fallback", "act: nothing better applies"));

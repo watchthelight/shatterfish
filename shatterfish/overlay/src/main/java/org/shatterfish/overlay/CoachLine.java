@@ -104,6 +104,7 @@ final class CoachLine {
             new Template("explore", "away", "to keep clear of fire or gas", "gas-fire-avoid"),
             new Template("explore", "stuck", "it cannot move as asked", "root-vertigo-refusal"),
             new Template("explore", "rest", "to rest before going down", "rest-before-descend"),
+            new Template("explore", "recover", "hurt, so it rests first", "regen-rest-explore"),
             new Template("plunge", "jump", "no way down but the chasm", "chasm-plunge"),
             new Template("plunge", "rest", "to rest before the jump", "chasm-plunge"),
             new Template("fight", "dodge", "to dodge the pump", "goo-pump"),
@@ -175,7 +176,7 @@ final class CoachLine {
             case "test-item" -> head.equals("test") ? testKey(why) : head;
             case "pick-up", "open-chest", "equip" -> head;
             case "descend" -> descendKey(head, detail);
-            case "explore" -> exploreKey(head);
+            case "explore" -> exploreKey(head, detail);
             case "plunge" -> head.equals("rest") ? "rest" : "jump";
             case "fallback" -> "fallback";
             default -> null;
@@ -226,9 +227,10 @@ final class CoachLine {
         };
     }
 
-    private static String exploreKey(String head) {
+    private static String exploreKey(String head, String detail) {
         return switch (head) {
-            case "frontier", "away", "rest" -> head;
+            case "frontier", "away" -> head;
+            case "rest" -> detail.equals("recover") ? "recover" : "rest";
             case "search", "search-spot" -> "search";
             case "rooted", "vertigo" -> "stuck";
             default -> null;
