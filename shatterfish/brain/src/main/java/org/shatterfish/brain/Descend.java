@@ -401,6 +401,11 @@ final class Descend implements Policy {
     }
 
     /** Whether {@code cell} is a regular exit drawn open. */
+    static boolean openExit(MapSection map, int cell) {
+        return exit(map, cell);
+    }
+
+    /** Whether {@code cell} is a regular exit drawn open. */
     private static boolean exit(MapSection map, int cell) {
         for (TransitionView transition : map.transitions()) {
             if (transition.cell() == cell && transition.kind() == TransitionKind.REGULAR_EXIT

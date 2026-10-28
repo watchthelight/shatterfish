@@ -370,4 +370,20 @@ class ExplorePolicyTest {
         assertEquals("frontier 4", decided.decision().chosen().why());
         assertEquals(decided.decision(), after(fork).decision());
     }
+
+    @Test
+    @DisplayName("while food is tight and the exit is shown, the frontier on the way to the exit comes before a nearer one away from it (issue #219)")
+    void frugal_frontier_leans_to_the_exit() {
+        Observation fed = screen(2,
+                "#########  ###",
+                " ...@.......>#",
+                "##############");
+        Observation tight = DescendPolicyTest.hero(fed, 20, 20, Hunger.NONE);
+        assertEquals(new Action.Step(cell(fed, 3, 1)), after(fed).action(),
+                "fed: the nearest frontier, three away on the left");
+        Brain.Decided decided = after(tight);
+        assertEquals(new Action.Step(cell(fed, 5, 1)), decided.action(),
+                "tight: the frontier four away on the exit side costs 8 Steps to reach and leave by, the left one 14");
+        assertEquals("frontier 4", decided.decision().chosen().why());
+    }
 }

@@ -256,9 +256,9 @@ final class Explore implements Policy {
                                  boolean promisingOnly) {
         boolean[] around = walkable(observation, memory, true);
         boolean[] through = through(observation, memory);
-        RunLog.Choice choice = toFrontier(observation, offered, around);
+        RunLog.Choice choice = toFrontier(observation, offered, around, promisingOnly);
         if (choice == null) {
-            choice = toFrontier(observation, offered, through);
+            choice = toFrontier(observation, offered, through, promisingOnly);
         }
         if (choice == null) {
             choice = search(observation, memory, offered, around, limit, promisingOnly);
@@ -385,11 +385,122 @@ final class Explore implements Policy {
     static final int FRUGAL_SEARCHES = 4;
 
     /** A Step toward the nearest frontier over the cells {@code walk} allows, or null when none is reachable. */
-    private static RunLog.Choice toFrontier(Observation observation, List<Action> offered, boolean[] walk) {
+    private static RunLog.Choice toFrontier(Observation observation, List<Action> offered, boolean[] walk,
+                                            boolean frugal) {
         MapSection map = observation.map();
+        if (frugal && Descend.known(map) && !MODE.isEmpty()) {
+            RunLog.Choice leaning = leaning(observation, offered, walk);
+            if (leaning != null || MODE.contains("C")) {
+                return leaning;
+            }
+        }
         Path frontier = nearest(map, walk, observation.hero().cell(), offered, cell -> frontier(map, walk, cell));
         return frontier == null ? null
                 : new RunLog.Choice(frontier.step, Policies.CERTAIN, "frontier " + frontier.distance);
+    }
+
+    static final String MODE = System.getenv("SF_WALK") == null ? "" : System.getenv("SF_WALK");
+    static final int SLACK = System.getenv("SF_SLACK") == null ? 30 : Integer.parseInt(System.getenv("SF_SLACK"));
+
+    /** Steps from every cell over {@code walk} to the nearest open exit, -1 where none; null with no open exit. */
+    private static int[] toExit(MapSection map, boolean[] walk) {
+        int width = map.width();
+        int[] dist = new int[walk.length];
+        java.util.Arrays.fill(dist, -1);
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (TransitionView transition : map.transitions()) {
+            if (Descend.openExit(map, transition.cell())) {
+                dist[transition.cell()] = 0;
+                queue.add(transition.cell());
+            }
+        }
+        if (queue.isEmpty()) {
+            return null;
+        }
+        while (!queue.isEmpty()) {
+            int cell = queue.poll();
+            int x = cell % width;
+            int y = cell / width;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int nx = x + dx;
+                    int ny = y + dy;
+                    if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= width || ny >= map.height()) {
+                        continue;
+                    }
+                    int next = nx + ny * width;
+                    if (walk[next] && dist[next] < 0) {
+                        dist[next] = dist[cell] + 1;
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        return dist;
+    }
+
+    /**
+     * While food is tight and the screen shows the way down: the frontier that costs least on the way
+     * to the exit, hero to frontier plus frontier to exit (mode A), and none whose detour past the
+     * direct way exceeds {@link #SLACK} (mode C). Null when no frontier qualifies.
+     */
+    private static RunLog.Choice leaning(Observation observation, List<Action> offered, boolean[] walk) {
+        MapSection map = observation.map();
+        int[] exit = toExit(map, walk);
+        if (exit == null) {
+            return null;
+        }
+        int cells = walk.length;
+        int[] first = new int[cells];
+        int[] distance = new int[cells];
+        java.util.Arrays.fill(distance, -1);
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        int direct = Integer.MAX_VALUE;
+        for (Action action : offered) {
+            if (action instanceof Action.Step step && step.cell() < cells && walk[step.cell()]
+                    && distance[step.cell()] < 0) {
+                distance[step.cell()] = 1;
+                first[step.cell()] = step.cell();
+                queue.add(step.cell());
+                if (exit[step.cell()] >= 0) {
+                    direct = Math.min(direct, 1 + exit[step.cell()]);
+                }
+            }
+        }
+        int width = map.width();
+        int best = -1;
+        long bestScore = Long.MAX_VALUE;
+        while (!queue.isEmpty()) {
+            int cell = queue.poll();
+            if (frontier(map, walk, cell) && exit[cell] >= 0) {
+                long score = MODE.contains("A") ? distance[cell] + exit[cell] : distance[cell];
+                boolean detour = MODE.contains("C") && direct != Integer.MAX_VALUE
+                        && distance[cell] + exit[cell] > direct + SLACK;
+                if (!detour && score < bestScore) {
+                    bestScore = score;
+                    best = cell;
+                }
+            }
+            int x = cell % width;
+            int y = cell / width;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int nx = x + dx;
+                    int ny = y + dy;
+                    if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= width || ny >= map.height()) {
+                        continue;
+                    }
+                    int next = nx + ny * width;
+                    if (walk[next] && distance[next] < 0) {
+                        distance[next] = distance[cell] + 1;
+                        first[next] = first[cell];
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        return best < 0 ? null
+                : new RunLog.Choice(new Action.Step(first[best]), Policies.CERTAIN, "frontier " + distance[best]);
     }
 
     /**
