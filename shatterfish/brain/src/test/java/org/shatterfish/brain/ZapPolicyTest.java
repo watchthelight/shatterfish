@@ -120,4 +120,42 @@ class ZapPolicyTest {
         assertNotEquals("zap", decide(playbook(6), HealPolicyTest.named(screen(HeroClass.MAGE, "#@...r.#", staff(MISSILE, "3/3")), "Goo"))
                 .decision().policy());
     }
+
+    /** A wand in the pack, unworn, its charges shown or not. */
+    private static ItemView wand(String name, String status) {
+        return new ItemView(ItemKind.WAND, name, 1, !status.isEmpty(), 0, false, false, status, EquipSlot.NONE,
+                List.of("ZAP", "DROP", "THROW"), "ZAP");
+    }
+
+    private static Observation hurt(HeroClass heroClass, int hp, String row, ItemView worn) {
+        Observation base = FightPolicyTest.screen(1, hp, false, "worn shortsword", Hunger.NONE,
+                "#".repeat(row.length()), row, "#".repeat(row.length()));
+        HeaderSection was = base.header();
+        HeaderSection header = new HeaderSection(was.version(), was.upstreamTag(), was.codexVersion(), heroClass,
+                was.challenges(), was.depth(), was.branch(), was.sealed(), was.oracle(), was.prompt());
+        Observation bare = new Observation(header, base.map(), base.actors(), base.hero(),
+                new org.shatterfish.api.InventorySection(java.util.stream.Stream.concat(base.inventory().items().stream(), java.util.stream.Stream.of(worn)).toList()), base.journal(),
+                base.log(), org.shatterfish.api.ActionsSection.NONE, base.prompt());
+        return bare.withActions(ValidActions.of(bare));
+    }
+
+    @Test
+    @DisplayName("issue 219: any class zaps a held damage wand, charges unknown, at an enemy when it is hurt, and not when it is well")
+    void a_held_wand_when_hurt() {
+        Playbook reference = Playbook.reference("shatterfish");
+        Brain.Decided hurt = decide(reference, hurt(HeroClass.WARRIOR, 6, "#@...r.#", wand("wand of magic missile", "")));
+        assertEquals("zap", hurt.decision().policy());
+        assertEquals("zap: wand of magic missile", hurt.decision().chosen().why());
+        Action.UseItemAt zap = (Action.UseItemAt) hurt.action();
+        assertEquals("ZAP", zap.action());
+        Observation well = hurt(HeroClass.WARRIOR, 20, "#@...r.#", wand("wand of magic missile", ""));
+        assertTrue(Fight.favourable(well, FightPolicyTest.KNOWLEDGE, Fight.enemies(well, FightPolicyTest.KNOWLEDGE)));
+        assertNotEquals("zap", decide(reference, hurt(HeroClass.WARRIOR, 20, "#@...r.#", wand("wand of magic missile", ""))).decision().policy(),
+                "a well hero keeps the charge for a worse day");
+        assertNotEquals("zap", decide(reference, hurt(HeroClass.WARRIOR, 6, "#@...r.#", wand("wand of regrowth", ""))).decision().policy(),
+                "regrowth does the enemy no harm");
+        assertNotEquals("zap", decide(reference, hurt(HeroClass.WARRIOR, 6, "#@...r.#", wand("wand of fireblast", ""))).decision().policy(),
+                "fire is not the hero's friend");
+        assertNotEquals("zap", decide(reference, hurt(HeroClass.WARRIOR, 6, "#@...r.#", wand("wand of magic missile", "0/2"))).decision().policy());
+    }
 }

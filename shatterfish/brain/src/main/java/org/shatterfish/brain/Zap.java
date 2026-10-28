@@ -5,6 +5,9 @@ import org.shatterfish.api.ActorView;
 import org.shatterfish.api.Codex;
 import org.shatterfish.api.Emote;
 import org.shatterfish.api.EquipSlot;
+import org.shatterfish.api.HeroSection;
+import org.shatterfish.api.Heuristic;
+import org.shatterfish.api.ItemKind;
 import org.shatterfish.api.ItemRef;
 import org.shatterfish.api.ItemView;
 import org.shatterfish.api.Observation;
@@ -13,6 +16,7 @@ import org.shatterfish.api.PromptKind;
 import org.shatterfish.api.RunLog;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Zap the Mage's staff at an enemy in view (story 7.6, FR-35). The Mage starts with a staff holding a
@@ -34,6 +38,15 @@ import java.util.List;
  * {@code UseItemAt(staff, ZAP, enemy cell)}, which {@link org.shatterfish.api.ValidActions} offers for
  * every character in view. A staff holding another wand is left to the swing: the damage this Policy
  * stands on is magic missile's.
+ *
+ * <p><b>A held wand (issue #219, step 7).</b> Of 40 Warriors on main, 14 died with a wand or a bomb
+ * unused, 12 of them with a wand. Any class zaps a wand it carries, whatever the Playbook's reach, when
+ * the fight is going badly: the hero is under half its health or {@link Fight#favourable} says no. The
+ * wand is one of {@link #HARMLESS_TO_HERO}, those whose zap at an enemy does the hero no harm
+ * (Wand classes under {@code items/wands/}; the others burn, arc back or do the enemy no damage). A wand
+ * not identified shows no charge and always offers ZAP ({@code Wand.java:108-109}, {@code :338-343}); a
+ * zap with none left fizzles without passing a turn ({@code Wand.java:158-162}) and the wand then stops
+ * being offered, so an unknown wand is simply tried. Reach is {@link #WAND_REACH} and the line must be clear.
  */
 final class Zap implements Policy {
 
@@ -42,6 +55,21 @@ final class Zap implements Policy {
 
     /** The item action that zaps (MagesStaff.java:67). */
     static final String ZAP = "ZAP";
+
+    /** The farthest an enemy is zapped at with a held wand: about as far as a bolt is worth a charge. */
+    @Heuristic(Heuristic.UNLINKED)
+    static final int WAND_REACH = 5;
+
+    /**
+     * The wands that hurt or hinder an enemy and cost the hero nothing: magic missile, disintegration,
+     * frost, prismatic light, corruption (WandOfMagicMissile.java:56-62, WandOfDisintegration.java:73-123,
+     * WandOfFrost.java:81-104, WandOfPrismaticLight.java:87-105, WandOfCorruption.java:127-185). Not
+     * lightning (arcs to a hero beside the target, WandOfLightning.java:92-93), fireblast (burns the
+     * ground, WandOfFireblast.java:103-141), corrosion (gas at the target, WandOfCorrosion.java:58-74),
+     * regrowth, warding, transfusion, living earth or blast wave, which do the enemy no damage or move the hero.
+     */
+    static final Set<String> HARMLESS_TO_HERO = Set.of("wand of magic missile", "wand of disintegration",
+            "wand of frost", "wand of prismatic light", "wand of corruption");
 
     private final Codex.Knowledge knowledge;
     private final Playbook playbook;
@@ -64,8 +92,9 @@ final class Zap implements Policy {
     @Override
     public boolean enters(Observation observation, Memory memory) {
         return observation.header().prompt() == PromptKind.NONE
-                && playbook.kit(observation.header().heroClass()).zapReach() > 0
-                && !Fight.enemies(observation, knowledge).isEmpty() && staff(observation) >= 0;
+                && !Fight.enemies(observation, knowledge).isEmpty()
+                && ((playbook.kit(observation.header().heroClass()).zapReach() > 0 && staff(observation) >= 0)
+                || wand(observation) >= 0);
     }
 
     @Override
@@ -73,7 +102,15 @@ final class Zap implements Policy {
         int reach = playbook.kit(observation.header().heroClass()).zapReach();
         List<ActorView> enemies = Fight.enemies(observation, knowledge);
         int index = staff(observation);
-        if (reach <= 0 || index < 0 || enemies.isEmpty() || enemies.stream().anyMatch(enemy -> Goo.NAME.equals(enemy.name()))) {
+        if (reach <= 0 || index < 0) {
+            index = wand(observation);
+            reach = WAND_REACH;
+            HeroSection hero = observation.hero();
+            if (index < 0 || (2 * hero.hp() >= hero.ht() && Fight.favourable(observation, knowledge, enemies))) {
+                return null;
+            }
+        }
+        if (enemies.isEmpty() || enemies.stream().anyMatch(enemy -> Goo.NAME.equals(enemy.name()))) {
             return null;
         }
         int hero = observation.hero().cell();
@@ -99,6 +136,19 @@ final class Zap implements Policy {
         ItemView staff = observation.inventory().items().get(index);
         Action zap = new Action.UseItemAt(new ItemRef(index, staff.name(), staff.quantity()), ZAP, target.cell());
         return offered.contains(zap) ? new RunLog.Choice(zap, Policies.CERTAIN, "zap: " + staff.name()) : null;
+    }
+
+    /** The index in the pack of the first held wand of {@link #HARMLESS_TO_HERO} that offers ZAP and shows no empty counter, or -1. */
+    static int wand(Observation observation) {
+        List<ItemView> items = observation.inventory().items();
+        for (int index = 0; index < items.size(); index++) {
+            ItemView item = items.get(index);
+            if (item.kind() == ItemKind.WAND && HARMLESS_TO_HERO.contains(item.name()) && item.actions().contains(ZAP)
+                    && (item.status().isEmpty() || charged(item.status()))) {
+                return index;
+            }
+        }
+        return -1;
     }
 
     /**
