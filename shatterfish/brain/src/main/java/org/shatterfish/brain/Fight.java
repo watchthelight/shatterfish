@@ -512,11 +512,19 @@ final class Fight implements Policy {
         return path == null ? null : new RunLog.Choice(path.step, Policies.CERTAIN, LEAVE_WATER + " " + path.distance);
     }
 
+    /** Whether the name drawn is a thief or a bandit (the game names them "crazy thief" and "crazy bandit"). */
+    static boolean thief(String name) {
+        return name.endsWith("thief") || name.endsWith("bandit");
+    }
+
     /** The adjacent enemy the hero expects to kill soonest; ties to the lower cell. */
     private RunLog.Choice attack(Observation observation, List<ActorView> adjacent) {
         ActorView best = null;
         double soonest = Double.POSITIVE_INFINITY;
-        for (ActorView enemy : adjacent) {
+        // A thief steals with a hit and then runs (Thief.java:128-133, :146-160), so it goes first: a hit on the hero is
+        // an item gone, and a kill before it lands drops nothing the hero cannot keep.
+        List<ActorView> thieves = adjacent.stream().filter(enemy -> thief(enemy.name())).toList();
+        for (ActorView enemy : thieves.isEmpty() ? adjacent : thieves) {
             double turns = turnsToKill(observation, knowledge, enemy);
             if (best == null || turns < soonest || (turns == soonest && enemy.cell() < best.cell())) {
                 best = enemy;

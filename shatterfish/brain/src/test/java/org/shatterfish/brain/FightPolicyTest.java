@@ -71,7 +71,8 @@ class FightPolicyTest {
                     new Codex.Threat("brute", 80, 30, 20, 10, 20, 0, 8),
                     new Codex.Threat("lasher", 40, 25, 0, 8, 12, 0, 8),
                     new Codex.Threat("sewer crab", 15, 12, 5, 1, 7, 0, 4),
-                    new Codex.Threat("piranha", 15, 9, 12, 2, 6, 0, 2)),
+                    new Codex.Threat("piranha", 15, 9, 12, 2, 6, 0, 2),
+                    new Codex.Threat("crazy thief", 20, 12, 12, 1, 5, 0, 3)),
             List.of(new Codex.Gear("worn shortsword", 0, 1, 10, 5485), new Codex.Gear("worn shortsword", 1, 2, 12, 7009),
                     new Codex.Gear("dagger", 0, 1, 8, 4500), new Codex.Gear(Fight.MAGES_STAFF, 0, 1, 6, 3500)),
             List.of(new Codex.Gear("cloth armor", 0, 0, 2, 1004)),
@@ -133,6 +134,7 @@ class FightPolicyTest {
                     case 'r' -> actors.add(enemy(cell, "marsupial rat", false));
                     case 'i' -> actors.add(enemy(cell, "marsupial rat", true));
                     case 'B' -> actors.add(enemy(cell, "brute", false));
+                    case 'V' -> actors.add(enemy(cell, "crazy thief", false));
                     case '?' -> actors.add(enemy(cell, "stranger", false));
                     case 'L' -> actors.add(enemy(cell, "lasher", false));
                     case 'C' -> actors.add(enemy(cell, "sewer crab", false));
