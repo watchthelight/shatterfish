@@ -195,6 +195,33 @@ class TestItemPolicyTest {
         assertFalse(new TestItem(RARE_HEALING).enters(rare, Memory.START), "healing one time in ten");
     }
 
+    @Test
+    @DisplayName("before the Goo seal, a calm hero at full health tries the unknown potion likeliest to heal (issue #432)")
+    void preseal_potion_test() {
+        ItemView crimson = Screens.unknown(ItemKind.POTION, "crimson potion", 1);
+        TestItem policy = new TestItem(NO_GAINS);
+        for (int depth : new int[]{4, 5}) {
+            Observation whole = screen(depth, row(3, -1, -1), Screens.heroAt(1, 20, 20, List.of()), List.of(crimson),
+                    List.of(), List.of(), List.of(), drink(0, "crimson potion", 1));
+            assertTrue(policy.enters(whole, Memory.START), "depth " + depth + " at full health");
+            Brain.Decided decided = decide(brain(NO_GAINS), whole);
+            assertEquals(drink(0, "crimson potion", 1), decided.action());
+            assertEquals("test: crimson potion (preseal_depth)", decided.decision().chosen().why());
+        }
+        for (int depth : new int[]{1, 3}) {
+            Observation early = screen(depth, row(3, -1, -1), Screens.heroAt(1, 20, 20, List.of()), List.of(crimson),
+                    List.of(), List.of(), List.of(), drink(0, "crimson potion", 1));
+            assertFalse(policy.enters(early, Memory.START), "depth " + depth + " is too early for the lever");
+        }
+        ItemView jade = Screens.unknown(ItemKind.POTION, "jade potion", 1);
+        Observation rare = screen(4, row(3, -1, -1), Screens.heroAt(1, 20, 20, List.of()), List.of(jade), List.of(),
+                List.of(), List.of(), drink(0, "jade potion", 1));
+        assertFalse(new TestItem(RARE_HEALING).enters(rare, Memory.START), "healing one time in ten stays unknown");
+        Observation hurt = screen(4, row(3, -1, -1), Screens.heroAt(1, 14, 20, List.of()), List.of(crimson),
+                List.of(), List.of(), List.of(), drink(0, "crimson potion", 1));
+        assertFalse(policy.enters(hurt, Memory.START), "only at full health");
+    }
+
     /** The worn cloth armour, identified, in the armour slot. */
     private static final ItemView ARMOUR = new ItemView(ItemKind.ARMOR, "cloth armor", 1, true, 0, true, false, "",
             org.shatterfish.api.EquipSlot.ARMOR, List.of(), "");

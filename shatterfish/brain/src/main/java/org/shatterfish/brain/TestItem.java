@@ -96,6 +96,21 @@ final class TestItem implements Policy {
     @org.shatterfish.api.Heuristic("identity-from-counts")
     static final int UPGRADE_FIRST_PER_MILLE = 500;
 
+    /**
+     * The depth from which, up to the Goo floor (depth 5) and before its seal, an unknown potion is drunk to learn
+     * it at full health on a calm screen, the likeliest to heal first (issue #432): the fights that follow need the
+     * heal named, and a Run that reaches the seal without it drinks nothing (42 of 50 lost Goo fights never drank).
+     * The knowledge is "needed now", so the hold on a potion at full health does not apply. 0 never. The Rig measures it.
+     */
+    @Heuristic("preseal-potion-test")
+    static final int PRESEAL_DEPTH = 4;
+
+    /** The depth of the Goo floor in the Sewers (Dungeon.java, the boss floors 5, 10, 15, 20, 25). */
+    static final int GOO_FLOOR = 5;
+
+    /** The Playbook field the strategy log names for a pre-seal test. */
+    static final String PRESEAL_FIELD = "preseal_depth";
+
     /** The known scroll of identify, by the name the inventory shows (every class starts knowing it: HeroClass.java:117). */
     static final String IDENTIFY = "scroll of identify";
 
@@ -665,6 +680,9 @@ final class TestItem implements Policy {
                 } else if (odds(guess, GAINS) >= identify.gainOdds()) {
                     verb = DRINK;
                     field = "gain_odds_per_mille";
+                } else if (presealed(observation) && odds(guess, Set.of(HEALING)) >= identify.healingOdds()) {
+                    verb = DRINK;
+                    field = PRESEAL_FIELD;
                 }
             } else if (item.kind() == ItemKind.SCROLL && guess.kind() == ItemKind.SCROLL && !unreadable
                     && identify.scrollHp(observation.hero().hp(), observation.hero().ht())) {
@@ -689,9 +707,23 @@ final class TestItem implements Policy {
         // A scroll likelier upgrade than not first (issue #410), then worth most first; the sort is stable, so
         // equal worths keep the pack's order.
         int upgradeFirst = playbook.tunables().getInt(org.shatterfish.api.Tunables.TEST_UPGRADE_FIRST);
+        // A pre-seal test goes to the potion likeliest to heal (issue #432), the rest by worth.
         testable.sort(Comparator.<Testable>comparingInt(item -> 1000 * odds(item.guess(), Set.of(UPGRADE_CLASS)) >= upgradeFirst ? 0 : 1)
+                .thenComparingDouble(item -> item.field().equals(PRESEAL_FIELD) ? -odds(item.guess(), Set.of(HEALING)) : 0)
                 .thenComparing(Comparator.comparingLong(TestItem::worth).reversed()));
         return testable;
+    }
+
+    /**
+     * Whether the hero is where the pre-seal test applies (issue #432): on the Sewers' way to Goo, from the
+     * Playbook-registered depth to the Goo floor, before the seal, at full health. A harmful result is then met whole,
+     * and the knowledge is wanted by the fight below.
+     */
+    boolean presealed(Observation observation) {
+        int from = playbook.tunables().getInt(org.shatterfish.api.Tunables.TEST_PRESEAL_DEPTH);
+        int depth = observation.header().depth();
+        return from > 0 && observation.header().branch() == 0 && depth >= from && depth <= GOO_FLOOR
+                && !observation.header().sealed() && observation.hero().hp() >= observation.hero().ht();
     }
 
     /**

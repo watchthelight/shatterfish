@@ -171,6 +171,8 @@ public final class Tunables {
             "strays a floor of an identity only a guarantee places: high lets a repeat be anything");
     public static final Tunable TEST_UPGRADE_FIRST = policy("test_item.upgrade_first_per_mille", "TestItem.UPGRADE_FIRST_PER_MILLE", 500, 100, 1000, 100,
             "odds of upgrade at which an unknown scroll is read before the rest");
+    public static final Tunable TEST_PRESEAL_DEPTH = policy("test_item.preseal_depth", "TestItem.PRESEAL_DEPTH", 4, 0, 5, 1,
+            "depth from which, up to the Goo floor and before its seal, a calm hero at full health drinks the unknown potion likeliest to heal: 0 never");
     public static final Tunable CHESTS_MIMIC_MARGIN = policy("chests.mimic_margin_per_mille", "Chests.MIMIC_MARGIN_PER_MILLE", 1250, 500, 3000, 150,
             "how far over the worst opening's cost the hero's health must stand before a chest is opened");
 
@@ -237,6 +239,7 @@ public final class Tunables {
                 BELIEFS_DRAWS,
                 BELIEFS_LEAK,
                 TEST_UPGRADE_FIRST,
+                TEST_PRESEAL_DEPTH,
                 PICKUP_MISSILE_REACH,
                 PICKUP_DEW_SKIN_BELOW,
                 RANGED_FETCH_STEPS,
