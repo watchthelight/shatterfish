@@ -5,6 +5,7 @@ import org.shatterfish.api.Heuristic;
 import org.shatterfish.api.Action;
 import org.shatterfish.api.ActorView;
 import org.shatterfish.api.Codex;
+import org.shatterfish.api.BuffView;
 import org.shatterfish.api.Emote;
 import org.shatterfish.api.HeroSection;
 import org.shatterfish.api.ItemRef;
@@ -84,6 +85,7 @@ final class Heal implements Policy {
 
     private final Codex.Knowledge knowledge;
     private final org.shatterfish.api.Playbook.Goo goo;
+    private final org.shatterfish.api.Playbook.Tengu tengu;
     private final org.shatterfish.api.Tunables.Vector tunables;
 
     Heal(Codex.Knowledge knowledge) {
@@ -96,8 +98,15 @@ final class Heal implements Policy {
 
     /** {@link #Heal(Codex.Knowledge, org.shatterfish.api.Playbook.Goo)} drinking by the vector's {@code heal.*} and {@code fight.*} numbers (story 10.35). */
     Heal(Codex.Knowledge knowledge, org.shatterfish.api.Playbook.Goo goo, org.shatterfish.api.Tunables.Vector tunables) {
+        this(knowledge, goo, org.shatterfish.api.Playbook.Tengu.REFERENCE, tunables);
+    }
+
+    /** {@link #Heal(Codex.Knowledge, org.shatterfish.api.Playbook.Goo, org.shatterfish.api.Tunables.Vector)} drinking against Tengu alone by the Playbook's {@code drink_per_mille} (story 10.21). */
+    Heal(Codex.Knowledge knowledge, org.shatterfish.api.Playbook.Goo goo, org.shatterfish.api.Playbook.Tengu tengu,
+         org.shatterfish.api.Tunables.Vector tunables) {
         this.knowledge = knowledge;
         this.goo = goo;
+        this.tengu = tengu;
         this.tunables = tunables;
     }
 
@@ -121,7 +130,7 @@ final class Heal implements Policy {
     @Override
     public RunLog.Choice choose(Observation observation, Memory memory, List<Action> offered, Stream stream) {
         HeroSection hero = observation.hero();
-        int danger = danger(observation, knowledge, memory, goo, tunables);
+        int danger = danger(observation, knowledge, memory, goo, tengu, tunables);
         if (hero.hp() > danger || hero.ht() - hero.hp() < firstTurn(hero.ht())) {
             return null;
         }
@@ -136,10 +145,13 @@ final class Heal implements Policy {
         // Against Goo alone the fight Policy never retreats (Goo.engage), so a retreat is not worth more than a
         // drink; but an announced pump the hero can still dodge is worth more than both (issue #219).
         boolean gooAlone = Goo.alone(enemies) != null;
+        // Nor against Tengu on the sealed floor: he never moves, the floor has no way out (Level.java:657-662), and
+        // the fight Policy never retreats from him (Tengu.engage).
+        boolean tenguAlone = Tengu.alone(observation, enemies) != null;
         if (gooAlone && Goo.dodge(observation, memory, offered) != null) {
             return null;
         }
-        if (!gooAlone && !low && !Fight.favourable(observation, knowledge, enemies, tunables)
+        if (!gooAlone && !tenguAlone && !low && !Fight.favourable(observation, knowledge, enemies, tunables)
                 && Fight.retreat(observation, memory, offered, enemies, knowledge, tunables) != null) {
             return null;
         }
@@ -152,6 +164,49 @@ final class Heal implements Policy {
             Action drink = new Action.UseItem(new ItemRef(index, item.name(), item.quantity()), "DRINK");
             if (offered.contains(drink)) {
                 return new RunLog.Choice(drink, Policies.CERTAIN, "heal " + hero.hp() + "/" + danger);
+            }
+        }
+        return Fight.favourable(observation, knowledge, enemies, tunables) ? null : emergency(observation, offered, danger);
+    }
+
+    /**
+     * The scrolls a hero reads when the fight is lost and no healing is on hand, best first (issue #411): the
+     * teleport leaves the fight (ScrollOfTeleportation.java:65, it works on a locked level too, :101, :145);
+     * terror sends every enemy in view fleeing for 20 turns (ScrollOfTerror.java:51-53, Terror.java:33);
+     * mirror image puts two allies beside the hero (ScrollOfMirrorImage.java:45, :71-76); lullaby sleeps
+     * every enemy in view but the reader as well (ScrollOfLullaby.java:48-55), so it comes last.
+     */
+    @Heuristic("emergency-scrolls")
+    static final List<String> EMERGENCY = List.of("scroll of teleportation", "scroll of terror",
+            "scroll of mirror image", "scroll of lullaby");
+
+    /**
+     * The read of the best of {@link #EMERGENCY} the pack holds, or null. Not on a sealed floor for terror
+     * and lullaby, whose boss immunities are not all read (Tengu is immune to terror, Tengu.java:353); not
+     * while blinded or immune to magic, which the game refuses (Scroll.java:179-182).
+     */
+    static RunLog.Choice emergency(Observation observation, List<Action> offered, int danger) {
+        for (BuffView buff : observation.hero().buffs()) {
+            if (buff.name().equals(TestItem.BLINDED) || buff.name().equals(TestItem.MAGIC_IMMUNE)) {
+                return null;
+            }
+        }
+        List<ItemView> items = observation.inventory().items();
+        for (String scroll : EMERGENCY) {
+            boolean boss = scroll.endsWith("terror") || scroll.endsWith("lullaby");
+            if (boss && observation.header().sealed()) {
+                continue;
+            }
+            for (int index = 0; index < items.size(); index++) {
+                ItemView item = items.get(index);
+                if (!item.name().equals(scroll)) {
+                    continue;
+                }
+                Action read = new Action.UseItem(new ItemRef(index, item.name(), item.quantity()), TestItem.READ);
+                if (offered.contains(read)) {
+                    return new RunLog.Choice(read, Policies.CERTAIN, "heal " + observation.hero().hp() + "/"
+                            + danger + " (" + scroll + ")");
+                }
             }
         }
         return null;
@@ -220,8 +275,17 @@ final class Heal implements Policy {
     /** {@link #danger(Observation, Codex.Knowledge, Memory, org.shatterfish.api.Playbook.Goo)} adding up over the vector's {@code heal.horizon} turns. */
     static int danger(Observation observation, Codex.Knowledge knowledge, Memory memory, org.shatterfish.api.Playbook.Goo goo,
                       org.shatterfish.api.Tunables.Vector tunables) {
+        return danger(observation, knowledge, memory, goo, org.shatterfish.api.Playbook.Tengu.REFERENCE, tunables);
+    }
+
+    /** {@link #danger(Observation, Codex.Knowledge, Memory, org.shatterfish.api.Playbook.Goo, org.shatterfish.api.Tunables.Vector)} with the Playbook's Tengu entry deciding the drink against Tengu alone. */
+    static int danger(Observation observation, Codex.Knowledge knowledge, Memory memory, org.shatterfish.api.Playbook.Goo goo,
+                      org.shatterfish.api.Playbook.Tengu tengu, org.shatterfish.api.Tunables.Vector tunables) {
         if (Goo.alone(Fight.enemies(observation, knowledge)) != null) {
             return Goo.danger(observation.hero(), goo);
+        }
+        if (Tengu.alone(observation, Fight.enemies(observation, knowledge)) != null) {
+            return tengu.danger(observation.hero().ht());
         }
         List<ActorView> awake = new ArrayList<>();
         for (ActorView enemy : Fight.enemies(observation, knowledge)) {

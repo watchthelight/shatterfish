@@ -211,10 +211,10 @@ final class Explore implements Policy {
         return spent(observation, memory, org.shatterfish.api.Tunables.Vector.REFERENCE);
     }
 
-    /** {@link #spent(Observation, Memory)} by the vector's search numbers (issue #409). */
+    /** {@link #spent(Observation, Memory)} under the vector's search numbers (story 10.39). */
     static boolean spent(Observation observation, Memory memory, org.shatterfish.api.Tunables.Vector tunables) {
         return uncover(observation, memory, observation.actions().actions(), searches(observation, memory, tunables),
-                frugal(observation, memory), tunables) == null;
+                frugal(observation, memory, tunables), tunables) == null;
     }
 
     /** Whether a frontier is reachable, around the regions avoided or through them (story 4.12). */
@@ -274,8 +274,7 @@ final class Explore implements Policy {
             }
         }
 
-        return uncover(observation, memory, offered, searches(observation, memory, tunables),
-                frugal(observation, memory), tunables);
+        return uncover(observation, memory, offered, searches(observation, memory, tunables), frugal(observation, memory, tunables), tunables);
     }
 
     /**
@@ -292,8 +291,9 @@ final class Explore implements Policy {
     }
 
     /**
-     * {@link #uncover(Observation, Memory, List, int, boolean)} by the vector's search numbers: a floor with its
-     * way down seen is searched by the expected-value model (issue #409), one without by the plain rule.
+     * {@link #uncover(Observation, Memory, List, int, boolean)} under the vector's numbers, which say whether equally short ways
+     * break toward tall grass (issue #412): a floor with its way down seen is searched by the expected-value model (issue #409),
+     * one without by the plain rule.
      */
     static RunLog.Choice uncover(Observation observation, Memory memory, List<Action> offered, int limit,
                                  boolean promisingOnly, org.shatterfish.api.Tunables.Vector tunables) {
@@ -304,9 +304,9 @@ final class Explore implements Policy {
                                          boolean promisingOnly, org.shatterfish.api.Tunables.Vector tunables, boolean modelled) {
         boolean[] around = walkable(observation, memory, true);
         boolean[] through = through(observation, memory);
-        RunLog.Choice choice = toFrontier(observation, offered, around);
+        RunLog.Choice choice = toFrontier(observation, offered, around, tunables);
         if (choice == null) {
-            choice = toFrontier(observation, offered, through);
+            choice = toFrontier(observation, offered, through, tunables);
         }
         if (choice == null) {
             choice = search(observation, memory, offered, around, limit, promisingOnly, tunables, modelled, promisingOnly);
@@ -412,15 +412,22 @@ final class Explore implements Policy {
     /**
      * The most search spots on this floor: {@link #SEARCHES}, or {@link #FRUGAL_SEARCHES} while food is
      * tight (story 4.13, {@link Larder}): a search costs two turns and four more hunger
-     * (Hero.java:211-212, :2624-2629).
+     * (Hero.java:211-212, :2624-2629). None on depth 1 (issue #409): the hidden-door chance is 0 there
+     * (RegularPainter.java:186-196) and there is no secret room (SecretRoom.java:66-88); the entrance doors
+     * hidden by the tutorial and the guidebook page (RegularPainter.java:266-273) are the descend Policy's
+     * no-exit search, which does not use this count.
      */
     static int searches(Observation observation, Memory memory) {
         return searches(observation, memory, org.shatterfish.api.Tunables.Vector.REFERENCE);
     }
 
-    /** {@link #searches(Observation, Memory)} by the vector's {@code explore.searches} and {@code explore.frugal_searches}. */
+    /** {@link #searches(Observation, Memory)} under the vector's {@code explore.searches} and {@code explore.frugal_searches}. */
     static int searches(Observation observation, Memory memory, org.shatterfish.api.Tunables.Vector tunables) {
-        return frugal(observation, memory) ? tunables.getInt(org.shatterfish.api.Tunables.EXPLORE_FRUGAL_SEARCHES)
+        if (observation.header().depth() == 1) {
+            return 0;
+        }
+        return frugal(observation, memory, tunables)
+                ? tunables.getInt(org.shatterfish.api.Tunables.EXPLORE_FRUGAL_SEARCHES)
                 : tunables.getInt(org.shatterfish.api.Tunables.EXPLORE_SEARCHES);
     }
 
@@ -431,7 +438,12 @@ final class Explore implements Policy {
      * met (Goo.java:135, Level.java:657-661): the last floor to find food and items on before the boss.
      */
     static boolean frugal(Observation observation, Memory memory) {
-        return Larder.frugal(observation, memory) && !beforeBoss(observation);
+        return frugal(observation, memory, org.shatterfish.api.Tunables.Vector.REFERENCE);
+    }
+
+    /** {@link #frugal(Observation, Memory)} under the vector's {@code larder.frugal}. */
+    static boolean frugal(Observation observation, Memory memory, org.shatterfish.api.Tunables.Vector tunables) {
+        return Larder.frugal(observation, memory, tunables) && !beforeBoss(observation);
     }
 
     /** Whether this is the main-branch floor just above a boss floor (Dungeon.java:441-443). */
@@ -444,9 +456,11 @@ final class Explore implements Policy {
     static final int FRUGAL_SEARCHES = 4;
 
     /** A Step toward the nearest frontier over the cells {@code walk} allows, or null when none is reachable. */
-    private static RunLog.Choice toFrontier(Observation observation, List<Action> offered, boolean[] walk) {
+    private static RunLog.Choice toFrontier(Observation observation, List<Action> offered, boolean[] walk,
+                                            org.shatterfish.api.Tunables.Vector tunables) {
         MapSection map = observation.map();
-        Path frontier = nearest(map, walk, observation.hero().cell(), offered, cell -> frontier(map, walk, cell));
+        Path frontier = nearest(map, walk, observation.hero().cell(), offered, cell -> frontier(map, walk, cell),
+                grassWanted(observation, tunables));
         return frontier == null ? null
                 : new RunLog.Choice(frontier.step, Policies.CERTAIN, "frontier " + frontier.distance);
     }
@@ -719,18 +733,30 @@ final class Explore implements Policy {
      * offers the Steps and then cell order, so the answer is a function of the screen.
      */
     static Path nearest(MapSection map, boolean[] walk, int hero, List<Action> offered, Goal goal) {
+        return nearest(map, walk, hero, offered, goal, false);
+    }
+
+    /**
+     * {@link #nearest(MapSection, boolean[], int, List, Goal)} that, among equally short ways, takes the one through tall
+     * grass when {@code grass} (issue #412): a Step onto tall grass tramples it, and a trampled cell drops a dewdrop one
+     * time in six (HighGrass.java:148-157). The distance is the same; only the cells the first found way crosses differ,
+     * because the cells of tall grass are queued before the others at each distance.
+     */
+    static Path nearest(MapSection map, boolean[] walk, int hero, List<Action> offered, Goal goal, boolean grass) {
         int cells = walk.length;
         int[] first = new int[cells];
         int[] distance = new int[cells];
         java.util.Arrays.fill(distance, -1);
         distance[hero] = 0;
         ArrayDeque<Integer> queue = new ArrayDeque<>();
-        for (Action action : offered) {
-            if (action instanceof Action.Step step && step.cell() < cells && walk[step.cell()]
-                    && distance[step.cell()] < 0) {
-                distance[step.cell()] = 1;
-                first[step.cell()] = step.cell();
-                queue.add(step.cell());
+        for (int pass = 0; pass < (grass ? 2 : 1); pass++) {
+            for (Action action : offered) {
+                if (action instanceof Action.Step step && step.cell() < cells && walk[step.cell()]
+                        && distance[step.cell()] < 0 && (!grass || Dew.tall(map.tiles().get(step.cell())) == (pass == 0))) {
+                    distance[step.cell()] = 1;
+                    first[step.cell()] = step.cell();
+                    queue.add(step.cell());
+                }
             }
         }
         int width = map.width();
@@ -741,23 +767,38 @@ final class Explore implements Policy {
             }
             int x = cell % width;
             int y = cell / width;
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dx = -1; dx <= 1; dx++) {
-                    int nx = x + dx;
-                    int ny = y + dy;
-                    if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= width || ny >= map.height()) {
-                        continue;
-                    }
-                    int next = nx + ny * width;
-                    if (walk[next] && distance[next] < 0) {
-                        distance[next] = distance[cell] + 1;
-                        first[next] = first[cell];
-                        queue.add(next);
+            for (int pass = 0; pass < (grass ? 2 : 1); pass++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx;
+                        int ny = y + dy;
+                        if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= width || ny >= map.height()) {
+                            continue;
+                        }
+                        int next = nx + ny * width;
+                        if (walk[next] && distance[next] < 0 && (!grass || Dew.tall(map.tiles().get(next)) == (pass == 0))) {
+                            distance[next] = distance[cell] + 1;
+                            first[next] = first[cell];
+                            queue.add(next);
+                        }
                     }
                 }
             }
         }
         return null;
+    }
+
+    /**
+     * The grass-tie-break switch (issue #412): equally short ways are taken through tall grass while the waterskin
+     * shows less than this of its twenty. 0 never.
+     * Off (0) as committed: the rig table of the #412 pull request played worse with it on (on value 20), so it waits for the owner's word and a tuning run.
+     */
+    @Heuristic("tall-grass-dew")
+    static final int GRASS_SKIN_BELOW = 0;
+
+    /** Whether equally short ways break toward tall grass on this screen. */
+    static boolean grassWanted(Observation observation, org.shatterfish.api.Tunables.Vector tunables) {
+        return Dew.wants(observation, tunables.getInt(org.shatterfish.api.Tunables.EXPLORE_GRASS_SKIN_BELOW));
     }
 
     /** Whether {@code cell} is walkable and has a never-shown cell among its eight neighbours. */
@@ -858,6 +899,10 @@ final class Explore implements Policy {
     static boolean[] walkable(Observation observation, Memory memory, long keepFor, boolean throughClouds) {
         MapSection map = observation.map();
         int cells = map.tiles().size();
+        // A hero standing in a cloud has no way out of it over cells that are not clouded (issue #408): its own
+        // neighbours are clouded too, so every plan would be pathless and the wait would fall to the random
+        // fallback, which can Rest. The cloud is crossed, the way a hero in the middle of one must cross it.
+        throughClouds = throughClouds || !TestItem.harmfulOn(map, observation.hero().cell()).isEmpty();
         boolean[] walk = new boolean[cells];
         for (int cell = 0; cell < cells; cell++) {
             walk[cell] = map.fog().get(cell) != Fog.UNKNOWN && WALK.contains(map.tiles().get(cell));
@@ -876,6 +921,13 @@ final class Explore implements Policy {
             }
         }
         if (!throughClouds) {
+            // A paralytic gas spreads onto its orthogonal neighbours in a turn, and the hero it lands on is helpless for ten (issue #408).
+            boolean[] paralytic = Escape.paralyticZone(map);
+            for (int cell = 0; cell < cells; cell++) {
+                if (paralytic[cell]) {
+                    walk[cell] = false;
+                }
+            }
             for (org.shatterfish.api.BlobCell blob : map.blobs()) {
                 if (blob.cell() < cells && blob.kinds().stream().anyMatch(HARMFUL::contains)) {
                     walk[blob.cell()] = false;
@@ -897,6 +949,7 @@ final class Explore implements Policy {
             }
         }
         Sentry.block(walk, observation, memory);
+        Darts.block(walk, observation, memory);
         int depth = observation.header().depth();
         int branch = observation.header().branch();
         for (Memory.Spot spot : memory.blocked()) {

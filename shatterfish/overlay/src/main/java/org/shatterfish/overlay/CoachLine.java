@@ -58,6 +58,8 @@ final class CoachLine {
             new Template("answer-prompt", "upgrade", "to upgrade the best gear", "upgrade-window"),
             new Template("answer-prompt", "guess", "the likeliest kind", "guess-window"),
             new Template("answer-prompt", "leave", "to leave the window", "shun-no-time-windows"),
+            new Template("escape", "escape", "to get out of the fire or gas", "leave-cloud"),
+            new Template("escape", "finish", "to finish an enemy first", "leave-cloud"),
             new Template("heal", "heal", "hurt, with enemies near", "heal-threshold"),
             new Template("douse", "douse/water", "burning, water is near", "burning-douse"),
             new Template("douse", "douse/ground", "burning, bare ground is near", "burning-douse"),
@@ -82,8 +84,10 @@ final class CoachLine {
             new Template("test-item", "escape", "to get clear of the effect", "test-spot-door-water"),
             new Template("test-item", "upgrade", "to upgrade the best gear", "upgrade-allocation"),
             new Template("test-item", "drink", "a known gain, drunk at once", "strength-experience-potions"),
+            new Template("test-item", "identify", "a known identify scroll is on hand", "identity-from-counts"),
             new Template("test-item", "cell", "to reach a safe place to test", "test-spot-door-water"),
             new Template("test-item", "rest", "to rest after a test", "regen-rest-test"),
+            new Template("test-item", "test/arrival", "a new floor, so a map shows all of it", "scroll-on-arrival"),
             new Template("test-item", "test/healing", "it may heal, and it is hurt", "unknown-potion-heal-half"),
             new Template("test-item", "test/gain", "it may be a gain", "strength-experience-potions"),
             new Template("test-item", "test/inventory", "gear to pick, so worth a read", "scroll-picker"),
@@ -100,6 +104,15 @@ final class CoachLine {
             new Template("descend", "unlock", "to open the locked exit", "goo-worn-key"),
             new Template("descend", "no exit", "to search for a hidden exit", "hidden-exit-search"),
             new Template("descend", "rest", "to rest before going down", "rest-before-descend"),
+            new Template("tengu", "rest", "to rest before the cell door", "tengu-entry"),
+            new Template("tengu", "unlock", "to open the cell door", "tengu-entry"),
+            new Template("tengu", "door", "to walk to the cell door", "tengu-entry"),
+            new Template("tengu", "attack", "to hit the boss", "tengu-fight"),
+            new Template("tengu", "approach", "to walk to the boss", "tengu-fight"),
+            new Template("tengu", "across", "to cross the traps", "tengu-fight"),
+            new Template("tengu", "dodge", "to get clear of what is about to hit", "tengu-threat"),
+            new Template("tengu", "hold", "to wait for the danger to pass", "tengu-threat"),
+            new Template("fight", "guard", "to keep out of the guard's chain", "guard-chain"),
             new Template("explore", "frontier", "to uncover more of the floor", "step-cells"),
             new Template("explore", "search", "to look for a hidden way", "search-radius-cost"),
             new Template("explore", "away", "to keep clear of fire or gas", "gas-fire-avoid"),
@@ -111,6 +124,10 @@ final class CoachLine {
             new Template("fight", "goo/attack", "to fight Goo", "goo-engage"),
             new Template("fight", "goo/wait", "to wait for Goo's move", "goo-pump"),
             new Template("fight", "goo/approach", "to close in on Goo", "goo-engage"),
+            new Template("fight", "goo/volley", "to hit Goo from a distance", "goo-volley"),
+            new Template("fight", "goo/dry", "to keep Goo out of water", "goo-dry"),
+            new Template("fight", "goo/position", "to get clear ground to dodge on", "goo-position"),
+            new Template("fight", "goo/wash", "to walk to water", "goo-wash"),
             new Template("fallback", "fallback", "nothing better to do", NO_CLAIM));
 
     /** The flag phrases, in the order a Decision's flags are tried: the first one the clause does not already say is added. */
@@ -169,6 +186,7 @@ final class CoachLine {
         String detail = detail(why);
         String key = switch (policy) {
             case "answer-prompt" -> head;
+            case "escape" -> head;
             case "heal", "zap", "shoot", "ranged" -> policy.equals("ranged") ? "throw" : policy;
             case "douse" -> detail.contains("bare") ? "douse/ground" : "douse/water";
             case "one-ply", "fight" -> fightKey(policy, head, detail);
@@ -177,6 +195,7 @@ final class CoachLine {
             case "pick-up", "open-chest", "equip" -> head;
             case "descend" -> descendKey(head, detail);
             case "explore" -> exploreKey(head);
+            case "tengu" -> detail.split("\\s+", 2)[0];
             case "plunge" -> head.equals("rest") ? "rest" : "jump";
             case "fallback" -> "fallback";
             default -> null;
@@ -197,12 +216,17 @@ final class CoachLine {
             return detail.contains("stairs") ? "retreat/stairs" : detail.startsWith("leave water") ? "retreat/water" : "retreat";
         }
         if (policy.equals("fight") && head.equals("goo")) {
-            return detail.startsWith("attack") ? "goo/attack" : detail.startsWith("wait") ? "goo/wait" : "goo/approach";
+            return detail.startsWith("attack") ? "goo/attack" : detail.startsWith("wait") ? "goo/wait"
+                    : detail.startsWith("volley") ? "goo/volley" : detail.startsWith("position") ? "goo/position"
+                    : detail.startsWith("wash") ? "goo/wash" : detail.startsWith("dry") ? "goo/dry" : "goo/approach";
         }
         return head;
     }
 
     private static String testKey(String why) {
+        if (why.contains("(arrival)")) {
+            return "test/arrival";
+        }
         if (why.contains("healing_odds")) {
             return "test/healing";
         }

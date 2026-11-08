@@ -2,7 +2,9 @@
 # Connecting words and the Codex's names for things the screen shows (stairs, water, door, chasm, staff, Goo ...).
 # One per line. CoachLineTest fails on a reason word that is not here, and on an entry no reason uses.
 a
+about
 after
+all
 an
 and
 answer
@@ -17,6 +19,7 @@ before
 below
 best
 better
+boss
 bow
 burning
 but
@@ -24,16 +27,20 @@ by
 cannot
 case
 cell
+chain
 chasm
 chest
 clear
 close
 confirm
 cornered
+cross
+danger
 distance
 do
 dodge
 done
+door
 down
 drink
 drunk
@@ -44,6 +51,7 @@ enemy
 enough
 exit
 few
+finish
 fight
 fights
 fire
@@ -63,6 +71,8 @@ goo
 goo's
 good
 ground
+guard's
+hand
 has
 heal
 health
@@ -73,6 +83,7 @@ hunger
 hungry
 hurt
 icon
+identify
 in
 is
 it
@@ -87,11 +98,13 @@ likeliest
 locked
 long
 look
+map
 may
 meat
 more
 move
 near
+new
 next
 no
 nothing
@@ -101,6 +114,7 @@ once
 open
 or
 out
+pass
 pick
 place
 planned
@@ -113,7 +127,9 @@ rest
 safe
 say
 says
+scroll
 search
+shows
 so
 spot
 staff
@@ -126,9 +142,11 @@ test
 the
 then
 to
+traps
 uncover
 upgrade
 wait
+walk
 water
 way
 wear

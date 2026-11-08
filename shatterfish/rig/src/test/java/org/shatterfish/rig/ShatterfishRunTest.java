@@ -63,7 +63,7 @@ class ShatterfishRunTest {
                     log.getFileName() + " ended " + cause + ": " + read.end().detail());
             for (RunLog.Wait wait : read.waits()) {
                 assertNotNull(wait.decision(), "a Brain's wait says why: " + log.getFileName() + " at " + wait.k());
-                assertTrue(List.of("answer-prompt", "heal", "douse", "zap", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "descend", "explore", "fallback")
+                assertTrue(List.of("answer-prompt", "escape", "heal", "douse", "zap", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "descend", "explore", "fallback")
                         .contains(wait.decision().policy()), wait.decision().policy());
                 // Story 4.10: a test-item wait drinks or reads the appearance its reason names,
                 // plainly, or Steps toward the cell it tests on, or out of its own fire or gas, or
@@ -72,7 +72,9 @@ class ShatterfishRunTest {
                     String why = wait.decision().chosen().why();
                     if (wait.action() instanceof org.shatterfish.api.Action.UseItem use) {
                         assertTrue(List.of("DRINK", "READ").contains(use.action()), why);
-                        assertTrue(why.matches(java.util.regex.Pattern.quote("test: " + use.item().name()) + " \\([a-z_]+\\)"), why);
+                        // A known potion of strength or experience is drunk for its gain ("drink: ..", known_gains).
+                        assertTrue(why.matches(java.util.regex.Pattern.quote("test: " + use.item().name()) + " \\([a-z_]+\\)")
+                                || why.equals("drink: " + use.item().name() + " (known_gains)"), why);
                     } else if (wait.action() instanceof org.shatterfish.api.Action.UseItemOn onto) {
                         // Story 4.13: a scroll read onto the worn armour, a test or a known upgrade.
                         assertEquals("READ", onto.action(), why);

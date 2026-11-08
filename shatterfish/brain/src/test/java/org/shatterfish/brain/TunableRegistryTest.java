@@ -52,6 +52,10 @@ class TunableRegistryTest {
         BEFORE.put("bosses.goo.drink_per_mille", 400L);
         BEFORE.put("bosses.goo.meet_range", 6L);
         BEFORE.put("bosses.goo.wash_range", 4L);
+        BEFORE.put("bosses.tengu.adjacent_cost", 6L);
+        BEFORE.put("bosses.tengu.bomb_cost", 22L);
+        BEFORE.put("bosses.tengu.fire_cost", 18L);
+        BEFORE.put("bosses.tengu.shock_cost", 12L);
         // Policy constants, as they stood on main before this story.
         BEFORE.put("fight.margin_per_mille", 500L);
         BEFORE.put("fight.flights", 2L);
@@ -62,6 +66,8 @@ class TunableRegistryTest {
         BEFORE.put("descend.allowance", 500L);
         BEFORE.put("descend.per_drop", 250L);
         BEFORE.put("descend.rests", 20L);
+        BEFORE.put("descend.rest_per_mille", 1000L);
+        BEFORE.put("descend.rest_tight_per_mille", 1000L);
         BEFORE.put("explore.rests", 50L);
         // Story 409: the search budgets and the secret-room model's weights.
         BEFORE.put("descend.searches", 36L);
@@ -71,6 +77,8 @@ class TunableRegistryTest {
         BEFORE.put("explore.dead_end_weight", 24L);
         BEFORE.put("explore.room_interior", 3L);
         BEFORE.put("explore.frugal_price", 3L);
+        BEFORE.put("larder.frugal", 600L);
+        BEFORE.put("larder.fallback_rests", 0L);
         BEFORE.put("heal.redrink_share_per_mille", 250L);
         BEFORE.put("heal.horizon", 10L);
         BEFORE.put("plunge.safe_hp", 15L);
@@ -78,6 +86,18 @@ class TunableRegistryTest {
         BEFORE.put("brain.avoid_waits", 40L);
         BEFORE.put("brain.avoid_radius", 5L);
         BEFORE.put("chests.mimic_margin_per_mille", 1250L);
+        // Issue #410: the identity odds from counts, and the read order.
+        BEFORE.put("beliefs.notice_per_mille", 700L);
+        BEFORE.put("beliefs.draws_per_mille", 800L);
+        BEFORE.put("beliefs.leak_per_mille", 30L);
+        BEFORE.put("test_item.upgrade_first_per_mille", 500L);
+        // Issue #412: the reaches and floors of the missile, dew and tall-grass levers; each new, so its default is its first value.
+        BEFORE.put("pickup.missile_reach", 0L);
+        BEFORE.put("pickup.dew_skin_below", 0L);
+        BEFORE.put("ranged.fetch_steps", 0L);
+        BEFORE.put("ranged.min_damage_per_mille", 0L);
+        BEFORE.put("descend.trample_reach", 0L);
+        BEFORE.put("explore.grass_skin_below", 0L);
     }
 
     @Test
@@ -117,7 +137,7 @@ class TunableRegistryTest {
             assertEquals(tunable.def(), ((Number) constant.get(null)).longValue(), tunable.origin() + " against " + tunable.name());
             checked++;
         }
-        assertTrue(checked >= 17, "the Policy entries were reached: " + checked);
+        assertTrue(checked >= 23, "the Policy entries were reached: " + checked);
     }
 
     @Test

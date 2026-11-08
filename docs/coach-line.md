@@ -27,6 +27,8 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `answer-prompt/upgrade` | to upgrade the best gear | [`upgrade-window`](brain-rules.md#upgrade-window) |
 | `answer-prompt/guess` | the likeliest kind | [`guess-window`](brain-rules.md#guess-window) |
 | `answer-prompt/leave` | to leave the window | [`shun-no-time-windows`](brain-rules.md#shun-no-time-windows) |
+| `escape/escape` | to get out of the fire or gas | [`leave-cloud`](brain-rules.md#leave-cloud) |
+| `escape/finish` | to finish an enemy first | [`leave-cloud`](brain-rules.md#leave-cloud) |
 | `heal/heal` | hurt, with enemies near | [`heal-threshold`](brain-rules.md#heal-threshold) |
 | `douse/douse/water` | burning, water is near | [`burning-douse`](brain-rules.md#burning-douse) |
 | `douse/douse/ground` | burning, bare ground is near | [`burning-douse`](brain-rules.md#burning-douse) |
@@ -51,8 +53,10 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `test-item/escape` | to get clear of the effect | [`test-spot-door-water`](brain-rules.md#test-spot-door-water) |
 | `test-item/upgrade` | to upgrade the best gear | [`upgrade-allocation`](brain-rules.md#upgrade-allocation) |
 | `test-item/drink` | a known gain, drunk at once | [`strength-experience-potions`](brain-rules.md#strength-experience-potions) |
+| `test-item/identify` | a known identify scroll is on hand | [`identity-from-counts`](brain-rules.md#identity-from-counts) |
 | `test-item/cell` | to reach a safe place to test | [`test-spot-door-water`](brain-rules.md#test-spot-door-water) |
 | `test-item/rest` | to rest after a test | [`regen-rest-test`](brain-rules.md#regen-rest-test) |
+| `test-item/test/arrival` | a new floor, so a map shows all of it | [`scroll-on-arrival`](brain-rules.md#scroll-on-arrival) |
 | `test-item/test/healing` | it may heal, and it is hurt | [`unknown-potion-heal-half`](brain-rules.md#unknown-potion-heal-half) |
 | `test-item/test/gain` | it may be a gain | [`strength-experience-potions`](brain-rules.md#strength-experience-potions) |
 | `test-item/test/inventory` | gear to pick, so worth a read | [`scroll-picker`](brain-rules.md#scroll-picker) |
@@ -69,6 +73,15 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `descend/unlock` | to open the locked exit | [`goo-worn-key`](brain-rules.md#goo-worn-key) |
 | `descend/no exit` | to search for a hidden exit | [`hidden-exit-search`](brain-rules.md#hidden-exit-search) |
 | `descend/rest` | to rest before going down | [`rest-before-descend`](brain-rules.md#rest-before-descend) |
+| `tengu/rest` | to rest before the cell door | [`tengu-entry`](brain-rules.md#tengu-entry) |
+| `tengu/unlock` | to open the cell door | [`tengu-entry`](brain-rules.md#tengu-entry) |
+| `tengu/door` | to walk to the cell door | [`tengu-entry`](brain-rules.md#tengu-entry) |
+| `tengu/attack` | to hit the boss | [`tengu-fight`](brain-rules.md#tengu-fight) |
+| `tengu/approach` | to walk to the boss | [`tengu-fight`](brain-rules.md#tengu-fight) |
+| `tengu/across` | to cross the traps | [`tengu-fight`](brain-rules.md#tengu-fight) |
+| `tengu/dodge` | to get clear of what is about to hit | [`tengu-threat`](brain-rules.md#tengu-threat) |
+| `tengu/hold` | to wait for the danger to pass | [`tengu-threat`](brain-rules.md#tengu-threat) |
+| `fight/guard` | to keep out of the guard's chain | [`guard-chain`](brain-rules.md#guard-chain) |
 | `explore/frontier` | to uncover more of the floor | [`step-cells`](brain-rules.md#step-cells) |
 | `explore/search` | to look for a hidden way | [`search-radius-cost`](brain-rules.md#search-radius-cost) |
 | `explore/away` | to keep clear of fire or gas | [`gas-fire-avoid`](brain-rules.md#gas-fire-avoid) |
@@ -80,6 +93,10 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `fight/goo/attack` | to fight Goo | [`goo-engage`](brain-rules.md#goo-engage) |
 | `fight/goo/wait` | to wait for Goo's move | [`goo-pump`](brain-rules.md#goo-pump) |
 | `fight/goo/approach` | to close in on Goo | [`goo-engage`](brain-rules.md#goo-engage) |
+| `fight/goo/volley` | to hit Goo from a distance | [`goo-volley`](brain-rules.md#goo-volley) |
+| `fight/goo/dry` | to keep Goo out of water | [`goo-dry`](brain-rules.md#goo-dry) |
+| `fight/goo/position` | to get clear ground to dodge on | [`goo-position`](brain-rules.md#goo-position) |
+| `fight/goo/wash` | to walk to water | [`goo-wash`](brain-rules.md#goo-wash) |
 | `fallback/fallback` | nothing better to do | none: it says only that nothing above fired |
 
 ## Coach mode

@@ -15,10 +15,14 @@ import org.shatterfish.api.MapSection;
 import org.shatterfish.api.Observation;
 import org.shatterfish.api.PromptKind;
 import org.shatterfish.api.Tile;
+import org.shatterfish.api.Tunables;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -60,6 +64,53 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
 
     /** The room whose sight implies its floor's spawns: the pool room (PoolRoom.java:91). */
     static final String POOL_ROOM = "PoolRoom";
+
+    /**
+     * The chance, in thousandths, that a scroll or potion generated on a floor is picked up or seen by the hero:
+     * the Brain explores a floor but misses vault rooms and what it flees. An assumption the calibration measures.
+     */
+    @Heuristic("identity-from-counts")
+    static final int NOTICE_PER_MILLE = 700;
+
+    /**
+     * Random scrolls (and, alike, potions) generated a floor, in thousandths: 3.5 random items a floor
+     * (RegularLevel.java:380) times 8 of the 35 category cards (Generator.java:221-252) is 0.8.
+     */
+    @Heuristic("identity-from-counts")
+    static final int DRAWS_PER_MILLE = 800;
+
+    /**
+     * Strays, in thousandths a floor, of an identity only a guarantee places: a vault prize, a crystal chest, a
+     * mimic's loot. Small, so one stray does not move the odds far; an assumption.
+     */
+    @Heuristic("identity-from-counts")
+    static final int LEAK_PER_MILLE = 30;
+
+    /** The key prefix under which Memory counts the finds of an appearance, per floor: {@code seen:<label>}. */
+    static final String SIGHTING = "seen:";
+
+    /**
+     * How an appearance that is not in a deck weighs against the decks' (issue #219): the potion of strength and
+     * the scroll of upgrade are queued by the floors, not drawn (Dungeon.java:529-554, Generator.java:342-343,
+     * :376-377), two and three per five floors. Against about one deck-drawn potion or scroll a floor, whose
+     * weights sum to 30, that is a weight near 12 and near 16-18. Not a Codex fact but the rate of finding them;
+     * the values were fitted on the 40 Warrior Runs of the standard set at salts 1000..1039, where the old
+     * assumption (the heaviest weight, 6) predicted strength about 21 times and upgrade about 15 where 37 and 40
+     * of the sightings were of them; the true identities came from the debug sidecar, never from the Brain.
+     */
+    @Heuristic("guaranteed-drop-weight")
+    static final int STRENGTH_WEIGHT = 12;
+    @Heuristic("guaranteed-drop-weight")
+    static final int UPGRADE_WEIGHT = 16;
+
+    /**
+     * The chance that the potion a special room queued has not been seen on its floor when appearances from that floor
+     * are in view: it lies in the room's own chest or vault (the prize is taken from the queue one time in three to
+     * two in three, PoolRoom.java:107-110 and the like) or on ground not yet seen. A guess, kept where the
+     * calibration page can move it.
+     */
+    @Heuristic("potion-room-inference")
+    static final double ROOM_MISS = 0.4;
 
     /** The most identities the exact computation enumerates by subsets: more than any family has. */
     private static final int EXACT = 16;
@@ -111,11 +162,14 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
                 facts.add(fact);
             }
         }
+        // The floor each unidentified appearance was first drawn on, kept for the floor's evidence (issue #219).
+        facts.addAll(firstSeen(observation, knowledge, facts));
 
         // The unidentified appearances of the families a guarantee places into, as held now, and
         // every rise in them, set aside until an identity claims it.
         List<Memory.Held> labels = new ArrayList<>();
         List<Memory.Found> pending = new ArrayList<>(memory.pending());
+        List<Memory.Found> sightings = new ArrayList<>();
         for (Codex.Identities family : knowledge.families()) {
             if (knowledge.guarantees().stream().noneMatch(guarantee -> places(family, guarantee))) {
                 continue;
@@ -125,6 +179,9 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
                 int before = Memory.quantity(memory.labels(), label);
                 if (now > before) {
                     add(pending, label, depth / floorsPerSet(knowledge), now - before);
+                    // The same rise, kept for the whole Run and by floor, whatever identity claims it
+                    // later: the counts the identity odds are drawn from (issue #410).
+                    sightings.add(new Memory.Found(SIGHTING + label, depth, now - before));
                 }
                 if (now > 0) {
                     labels.add(new Memory.Held(label, now));
@@ -133,6 +190,9 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
         }
 
         List<Memory.Found> found = new ArrayList<>(memory.found());
+        for (Memory.Found sighting : sightings) {
+            add(found, sighting.key(), sighting.set(), sighting.count());
+        }
         List<Memory.Held> held = new ArrayList<>();
         List<String> known = new ArrayList<>();
         for (Codex.Guarantee guarantee : knowledge.guarantees()) {
@@ -324,7 +384,9 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
                 memory.last(), holds, near, before, flights, avoid, underfoot, refused, pack, Memory.Aim.NONE,
                 memory.drank(), Memory.Trial.NONE, balked, walking, memory.tested(), clouds(memory, observation, waits),
                 memory.refuge(), arrived, rests, memory.stepped(), tried, fleeting, opened(memory, observation), prior,
-                bounces, hunger, hp, food, tail, pump, pumpWait, chase, chased, memory.triedExits(), Sentry.remember(memory, observation));
+                bounces, hunger, hp, food, tail, pump, pumpWait, chase, chased, memory.triedExits(), Sentry.remember(memory, observation),
+                Darts.remember(memory, observation),
+                Missiles.remember(memory, observation));
         // Two Steps in a row refused at one cell: the stepping Policy yields this wait, and that cell is
         // blocked on this floor, whichever Policy chose it (story 4.12; stories 4.8 and 4.10 recomputed
         // it from their own plans). Refused on a calm screen, for good; refused with an enemy in view,
@@ -345,7 +407,7 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
                     holds, near, before, flights, avoid, underfoot, refused, pack, Memory.Aim.NONE, memory.drank(),
                     Memory.Trial.NONE, balked, walking, memory.tested(), after.clouds(),
                     memory.refuge(), arrived, rests, memory.stepped(), -1, lapsing, after.windows(), prior, bounces,
-                    hunger, hp, food, tail, pump, pumpWait, chase, chased, after.triedExits(), after.sentries());
+                    hunger, hp, food, tail, pump, pumpWait, chase, chased, after.triedExits(), after.sentries(), after.darts(), after.missiles());
         }
         return after;
     }
@@ -511,7 +573,7 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
     /** What the Brain believes, given the memory after {@link #fold} and the same observation. */
     static Beliefs view(Memory memory, Observation observation, Codex.Knowledge knowledge) {
         int depth = observation.header().depth();
-        List<FloorItem> floor = memory.facts().stream().filter(fact -> fact.depth() == depth)
+        List<FloorItem> floor = memory.facts().stream().filter(fact -> fact.depth() == depth && !fact.because().equals(SEEN))
                 .map(fact -> new FloorItem(fact.item(), fact.because())).toList();
         List<Chapter> chapters = new ArrayList<>();
         for (Codex.Guarantee guarantee : knowledge.guarantees()) {
@@ -522,28 +584,42 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
         }
         List<Monster> monsters = memory.monsters().stream().filter(seen -> seen.depth() == depth)
                 .map(seen -> new Monster(seen.name(), seen.cell(), seen.at(), seen.at() < memory.waits())).toList();
-        return new Beliefs(identities(observation, knowledge), floor, chapters, monsters);
+        return new Beliefs(identities(observation, knowledge, memory, Tunables.Vector.REFERENCE), floor, chapters, monsters);
+    }
+
+    /** As {@link #view(Memory, Observation, Codex.Knowledge)}, the identity odds under {@code tunables}. */
+    static Beliefs view(Memory memory, Observation observation, Codex.Knowledge knowledge, Tunables.Vector tunables) {
+        Beliefs plain = view(memory, observation, knowledge);
+        return new Beliefs(identities(observation, knowledge, memory, tunables), plain.floor(), plain.chapters(),
+                plain.monsters());
+    }
+
+    /** The odds with no Memory: what the screen alone gives, as at the start of a Run (nothing found on any floor). */
+    static List<Guess> identities(Observation observation, Codex.Knowledge knowledge) {
+        return identities(observation, knowledge, null, Tunables.Vector.REFERENCE);
+    }
+
+    /** The odds under the reference numbers. */
+    static List<Guess> identities(Observation observation, Codex.Knowledge knowledge, Memory memory) {
+        return identities(observation, knowledge, memory, Tunables.Vector.REFERENCE);
     }
 
     /**
-     * What each unidentified appearance in view may be.
+     * What each unidentified appearance in view may be (issue #410).
      *
-     * <p>The appearances are shuffled over the identities once per Run, so before anything is seen
-     * every unidentified appearance is as likely to be any identity not yet identified as any
-     * other. What moves the odds is that an appearance was <em>found</em>: items are drawn by deck
-     * weight, so an appearance in view is likelier to be a heavily weighted identity. Each
-     * appearance in view is taken as one draw, and distinct appearances are distinct identities, so
-     * the joint weight of an assignment is the product of the weights it assigns, and each
-     * appearance's odds are its marginal over every assignment -- computed exactly, by subsets of
-     * the identities. With one appearance in view that is its deck weight over the total; with
-     * every remaining appearance in view it is uniform, because every assignment has the same
-     * product.
+     * <p>The appearances are shuffled over the identities once per Run, so a consistent world gives every
+     * appearance a different identity. What moves the odds is how often each appearance has turned up and on
+     * which floors: an identity the decks draw by weight turns up at a rate proportional to it, and an identity
+     * only a guarantee places (the scroll of upgrade, the potion of strength) turns up by that guarantee's
+     * schedule, nearly every floor for upgrade and about every other floor for strength. {@link IdentityOdds}
+     * holds the model and its sources; this method gathers the counts the Memory kept ({@link #SIGHTING}) and
+     * the screen, and turns the answer into {@link Guess}es.
      *
-     * <p>An identity the decks never draw but a guarantee places (the potion of strength, the
-     * scroll of upgrade) is weighted as the heaviest identity in its family's deck: an assumption,
-     * not a Codex fact, and the one number here a later story should measure.
+     * <p>The counts are the Memory's, drawn from what the inventory showed picked up, never from an item's
+     * identity. A call with no Memory is a Run with nothing found.
      */
-    static List<Guess> identities(Observation observation, Codex.Knowledge knowledge) {
+    static List<Guess> identities(Observation observation, Codex.Knowledge knowledge, Memory memory,
+                                  Tunables.Vector tunables) {
         Set<String> inView = new LinkedHashSet<>();
         for (ItemView item : observation.inventory().items()) {
             inView.add(item.name());
@@ -553,40 +629,117 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
                 inView.add(untitled(heap.item()));
             }
         }
+        int depth = observation.header().depth();
+        int deepest = memory == null ? depth : Math.max(depth, memory.deepest());
+        IdentityOdds.Params params = new IdentityOdds.Params(tunables.getInt(Tunables.BELIEFS_NOTICE),
+                tunables.getInt(Tunables.BELIEFS_DRAWS), tunables.getInt(Tunables.BELIEFS_LEAK));
         List<Guess> guesses = new ArrayList<>();
         for (Codex.Identities family : knowledge.families()) {
-            int heaviest = family.candidates().stream().mapToInt(Codex.Candidate::weight).max().orElse(0);
-            List<String> names = new ArrayList<>();
-            List<Integer> weights = new ArrayList<>();
-            for (Codex.Candidate candidate : family.candidates()) {
-                int weight = candidate.weight();
-                if (weight == 0 && knowledge.guarantees().stream()
-                        .anyMatch(guarantee -> guarantee.className().equals(candidate.className()))) {
-                    weight = heaviest;
-                }
-                if (weight > 0 && !identified(observation, family.kind(), candidate.name())) {
-                    names.add(candidate.name());
-                    weights.add(weight);
-                }
-            }
-            List<String> labels = family.labels().stream().filter(inView::contains).toList();
-            if (labels.isEmpty() || names.isEmpty()) {
+            Set<String> labels = new LinkedHashSet<>(family.labels().stream().filter(inView::contains).toList());
+            if (labels.isEmpty()) {
                 continue;
             }
-            double[] marginal = marginal(weights, labels.size());
-            for (String label : labels) {
-                List<Odds> odds = new ArrayList<>();
-                for (int x = 0; x < names.size(); x++) {
-                    if (marginal[x] > 0) {
-                        odds.add(new Odds(names.get(x), marginal[x]));
+            Map<String, int[]> counts = new HashMap<>();
+            if (memory != null) {
+                for (String label : family.labels()) {
+                    int[] by = new int[Math.max(deepest, depth) + 2];
+                    boolean any = false;
+                    for (Memory.Found found : memory.found()) {
+                        if (found.key().equals(SIGHTING + label) && found.set() < by.length) {
+                            by[found.set()] += found.count();
+                            any = true;
+                        }
+                    }
+                    if (any) {
+                        counts.put(label, by);
                     }
                 }
-                odds.sort((a, b) -> a.probability() != b.probability()
+            }
+            Set<String> identified = new HashSet<>();
+            for (Codex.Candidate candidate : family.candidates()) {
+                if (identified(observation, family.kind(), candidate.name())) {
+                    identified.add(candidate.name());
+                }
+            }
+            Map<String, double[]> odds = IdentityOdds.odds(family, knowledge.guarantees(), counts, depth, deepest,
+                    labels, identified, params);
+            withRooms(observation, knowledge, family, labels, identified, odds, memory == null ? List.of() : memory.facts());
+            for (String label : family.labels()) {
+                double[] row = odds.get(label);
+                if (row == null) {
+                    continue;
+                }
+                List<Odds> list = new ArrayList<>();
+                for (int x = 0; x < row.length; x++) {
+                    if (row[x] > 0) {
+                        list.add(new Odds(family.candidates().get(x).name(), row[x]));
+                    }
+                }
+                list.sort((a, b) -> a.probability() != b.probability()
                         ? Double.compare(b.probability(), a.probability()) : a.name().compareTo(b.name()));
-                guesses.add(new Guess(label, family.kind(), List.copyOf(odds)));
+                guesses.add(new Guess(label, family.kind(), List.copyOf(list)));
             }
         }
         return guesses;
+    }
+
+    /**
+     * Folds in what the special rooms and the stacks say (issue #219, {@link Evidence}), which the counts do not:
+     * a potion room seen on a floor puts its potion there, and a stack of a deck identity uses up copies of it.
+     * {@code Evidence} gives a posterior under the deck weights alone; its ratio to that prior is the factor the
+     * rooms and stacks add, and it multiplies the count likelihood of {@code odds} (a product of two experts that
+     * share one prior). With no room fact bearing and no stack held {@code Evidence} gives nothing and {@code odds}
+     * stands.
+     */
+    private static void withRooms(Observation observation, Codex.Knowledge knowledge, Codex.Identities family,
+                                  Set<String> labelSet, Set<String> identified, Map<String, double[]> odds,
+                                  List<Memory.Fact> facts) {
+        List<String> names = new ArrayList<>();
+        List<Integer> weights = new ArrayList<>();
+        List<Integer> column = new ArrayList<>();
+        int heaviest = family.candidates().stream().mapToInt(Codex.Candidate::weight).max().orElse(0);
+        for (int x = 0; x < family.candidates().size(); x++) {
+            Codex.Candidate candidate = family.candidates().get(x);
+            int weight = candidate.weight();
+            if (weight == 0 && knowledge.guarantees().stream()
+                    .anyMatch(guarantee -> guarantee.className().equals(candidate.className()))) {
+                weight = family.kind() == ItemKind.POTION ? STRENGTH_WEIGHT
+                        : family.kind() == ItemKind.SCROLL ? UPGRADE_WEIGHT : heaviest;
+            }
+            if (weight > 0 && !identified.contains(candidate.name())) {
+                names.add(candidate.name());
+                weights.add(weight);
+                column.add(x);
+            }
+        }
+        List<String> labels = new ArrayList<>(labelSet);
+        if (names.isEmpty() || labels.isEmpty()) {
+            return;
+        }
+        double[][] evidence = Evidence.marginals(observation, family, names, weights, labels, facts);
+        if (evidence == null) {
+            return;
+        }
+        double[] prior = marginal(weights, labels.size());
+        for (int i = 0; i < labels.size(); i++) {
+            double[] row = odds.get(labels.get(i));
+            if (row == null) {
+                continue;
+            }
+            for (int x = 0; x < names.size(); x++) {
+                int c = column.get(x);
+                row[c] = prior[x] > 0 ? row[c] * evidence[i][x] / prior[x] : row[c];
+            }
+            double sum = 0;
+            for (double v : row) {
+                sum += v;
+            }
+            if (sum > 0) {
+                for (int c = 0; c < row.length; c++) {
+                    row[c] /= sum;
+                }
+            }
+        }
     }
 
     /**
@@ -738,15 +891,34 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
      */
     static List<Memory.Fact> implied(Observation observation, Codex.Knowledge knowledge) {
         MapSection map = observation.map();
-        List<Memory.Fact> facts = new ArrayList<>();
+        // The special rooms the screen shows, by the Codex's room class and the name the fact gives them.
+        java.util.Map<String, String> rooms = new java.util.LinkedHashMap<>();
         for (HeapView heap : map.heaps()) {
-            if (heap.kind() != HeapKind.CHEST || map.tiles().get(heap.cell()) != Tile.PEDESTAL
-                    || !inAPool(map, heap.cell())) {
-                continue;
+            if (heap.kind() == HeapKind.CHEST && map.tiles().get(heap.cell()) == Tile.PEDESTAL
+                    && inAPool(map, heap.cell())) {
+                rooms.put(POOL_ROOM, "pool room");
             }
+        }
+        if (RoomSigns.toxicGas(map)) {
+            rooms.put("ToxicGasRoom", "toxic gas room");
+        }
+        if (RoomSigns.magicalFire(map)) {
+            rooms.put("MagicalFireRoom", "magical fire room");
+        }
+        if (RoomSigns.sentry(observation)) {
+            rooms.put("SentryRoom", "sentry room");
+        }
+        if (RoomSigns.storage(map)) {
+            rooms.put("StorageRoom", "storage room");
+        }
+        if (RoomSigns.traps(map)) {
+            rooms.put("TrapsRoom", "traps room");
+        }
+        List<Memory.Fact> facts = new ArrayList<>();
+        for (java.util.Map.Entry<String, String> room : rooms.entrySet()) {
             for (Codex.RoomSpawn spawn : knowledge.rooms()) {
-                if (spawn.room().endsWith("." + POOL_ROOM)) {
-                    Memory.Fact fact = new Memory.Fact(observation.header().depth(), spawn.name(), "pool room");
+                if (spawn.room().endsWith("." + room.getKey())) {
+                    Memory.Fact fact = new Memory.Fact(observation.header().depth(), spawn.name(), room.getValue());
                     if (!facts.contains(fact)) {
                         facts.add(fact);
                     }
@@ -754,6 +926,40 @@ public record Beliefs(List<Guess> identities, List<FloorItem> floor, List<Chapte
             }
         }
         return facts;
+    }
+
+    /** The reason of a fact that records the floor an appearance was first drawn on, not a room. */
+    static final String SEEN = "first seen";
+
+    /**
+     * The appearances of the Codex's families drawn at this wait (held, or lying in a heap in view) that no
+     * earlier fact has put on a floor: each is put on this one. The floor an unidentified potion was found on
+     * is what the room evidence reads (the potion a special room queues lies somewhere on that floor).
+     */
+    static List<Memory.Fact> firstSeen(Observation observation, Codex.Knowledge knowledge, List<Memory.Fact> facts) {
+        Set<String> inView = new LinkedHashSet<>();
+        for (ItemView item : observation.inventory().items()) {
+            inView.add(item.name());
+        }
+        for (HeapView heap : observation.map().heaps()) {
+            if (!heap.item().isEmpty()) {
+                inView.add(untitled(heap.item()));
+            }
+        }
+        int depth = observation.header().depth();
+        List<Memory.Fact> seen = new ArrayList<>();
+        for (Codex.Identities family : knowledge.families()) {
+            for (String label : family.labels()) {
+                if (!inView.contains(label)) {
+                    continue;
+                }
+                boolean known = facts.stream().anyMatch(fact -> fact.because().equals(SEEN) && fact.item().equals(label));
+                if (!known) {
+                    seen.add(new Memory.Fact(depth, label, SEEN));
+                }
+            }
+        }
+        return seen;
     }
 
     /** Water on three of the four sides and a wall on the fourth. */

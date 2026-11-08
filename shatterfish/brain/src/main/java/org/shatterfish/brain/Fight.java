@@ -110,6 +110,7 @@ final class Fight implements Policy {
 
     private final Codex.Knowledge knowledge;
     private final org.shatterfish.api.Playbook.Goo goo;
+    private final org.shatterfish.api.Playbook.Tengu tengu;
     private final Tunables.Vector tunables;
 
     Fight(Codex.Knowledge knowledge) {
@@ -121,8 +122,14 @@ final class Fight implements Policy {
     }
 
     Fight(Codex.Knowledge knowledge, org.shatterfish.api.Playbook.Goo goo, Tunables.Vector tunables) {
+        this(knowledge, goo, org.shatterfish.api.Playbook.Tengu.REFERENCE, tunables);
+    }
+
+    Fight(Codex.Knowledge knowledge, org.shatterfish.api.Playbook.Goo goo, org.shatterfish.api.Playbook.Tengu tengu,
+          Tunables.Vector tunables) {
         this.knowledge = knowledge;
         this.goo = goo;
+        this.tengu = tengu;
         this.tunables = tunables;
     }
 
@@ -273,6 +280,12 @@ final class Fight implements Policy {
         boolean favourable = favourable(observation, knowledge, threats(observation, memory, enemies, knowledge, tunables), tunables);
         RunLog.Choice retreat = retreat(observation, memory, offered, enemies, knowledge, tunables);
         List<RunLog.Choice> fight = Goo.engage(observation, memory, offered, enemies, goo);
+        if (fight == null) {
+            fight = Tengu.engage(observation, memory, offered, enemies, tengu);
+        }
+        if (fight == null) {
+            fight = Guard.engage(observation, offered, enemies);
+        }
         if (fight != null) {
             return fight;
         }
@@ -1051,6 +1064,18 @@ final class Fight implements Policy {
         double perTurn = hitChance(heroAccuracy(observation.hero()), threat.defense())
                 * landed(damage[0], damage[1], threat.drMin(), threat.drMax());
         return perTurn <= 0 ? Double.POSITIVE_INFINITY : health(threat, enemy) / perTurn;
+    }
+
+    /**
+     * Whether the hero's next blow kills {@code enemy} this turn (issue #408): even the weakest landed
+     * hit, after the most the enemy's armour can take off it, is as much as the hit points its health
+     * bar shows, and the blow lands at least as often as not.
+     */
+    static boolean dies(Observation observation, Codex.Knowledge knowledge, ActorView enemy) {
+        Codex.Threat threat = threat(observation, knowledge, enemy);
+        int[] damage = heroDamage(observation, knowledge);
+        return hitChance(heroAccuracy(observation.hero()), threat.defense()) >= 0.5
+                && damage[0] - threat.drMax() >= health(threat, enemy);
     }
 
     /** What {@code threat} is expected to take from the hero per turn. */

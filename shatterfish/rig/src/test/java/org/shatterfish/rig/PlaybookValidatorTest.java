@@ -69,7 +69,7 @@ class PlaybookValidatorTest {
         assertEquals(List.of(), problems("kit", "{\"zap_reach\":0}"), "the kit section's lowest reach");
         assertEquals(List.of(), problems("classes", "{\"MAGE\":{\"kit\":{\"zap_reach\":10}}}"), "and its highest, as a class states it");
         assertEquals(List.of(), problems("identify", "{\"escape_waits\":0,\"gain_odds_per_mille\":1000,\"healing_odds_per_mille\":1,"
-                + "\"inventory_odds_per_mille\":250,\"known_gains\":0,\"potion_hp_per_mille\":1000,\"reach\":40,\"rest_waits\":500,\"scroll_hp_per_mille\":1}"), "the ends of every range");
+                + "\"inventory_odds_per_mille\":250,\"known_gains\":0,\"potion_hp_per_mille\":1000,\"reach\":40,\"rest_hp_per_mille\":1000,\"rest_waits\":500,\"scroll_hp_per_mille\":1}"), "the ends of every range");
     }
 
     @Test
@@ -126,7 +126,7 @@ class PlaybookValidatorTest {
         rejects("bosses", "{\"goo\":1}", "bosses.goo", "is an object");
         rejects("bosses", "{\"kraken\":{}}", "bosses.kraken", "not a boss the format names");
         rejects("bosses", "{\"goo\":{\"patience\":3}}", "bosses.goo.patience", "not a key the bosses.goo section defines");
-        rejects("bosses", "{\"tengu\":{\"drink_per_mille\":3}}", "bosses.tengu.drink_per_mille", "not a key");
+        rejects("bosses", "{\"tengu\":{\"rest_hp_per_mille\":3}}", "bosses.tengu.rest_hp_per_mille", "not a key");
         rejects("classes", "{\"MAGE\":{\"bosses\":{}}}", "classes.MAGE.bosses", "not a key a class entry defines");
         rejects("classes", "{\"MAGE\":{\"upgrade\":{\"tying\":1}}}", "classes.MAGE.upgrade.tying", "not a key");
     }

@@ -130,6 +130,33 @@ public final class DebugRecord implements AutoCloseable {
         }
     }
 
+    /** The cells of the smoke bombs, the shockers, the fire and the shock the screen draws, under keys of their own. */
+    private static void effects(JsonWriter json, Observation observation) {
+        java.util.Map<String, List<Integer>> cells = new java.util.TreeMap<>();
+        for (var heap : observation.map().heaps()) {
+            if (heap.item().equals("Smoke Bomb")) {
+                cells.computeIfAbsent("bombs", k -> new ArrayList<>()).add(heap.cell());
+            } else if (heap.item().equals("Shocker")) {
+                cells.computeIfAbsent("shockers", k -> new ArrayList<>()).add(heap.cell());
+            }
+        }
+        for (var blob : observation.map().blobs()) {
+            if (blob.kinds().contains("FireBlob")) {
+                cells.computeIfAbsent("fire", k -> new ArrayList<>()).add(blob.cell());
+            }
+            if (blob.kinds().contains("ShockerBlob")) {
+                cells.computeIfAbsent("shock", k -> new ArrayList<>()).add(blob.cell());
+            }
+        }
+        for (var entry : cells.entrySet()) {
+            json.key(entry.getKey()).beginArray();
+            for (int cell : entry.getValue()) {
+                json.value(cell);
+            }
+            json.endArray();
+        }
+    }
+
     private void line(Observation observation, RunLog.Wait wait) {
         last = observation;
         List<String> now = new ArrayList<>();
@@ -161,6 +188,25 @@ public final class DebugRecord implements AutoCloseable {
         json.key("hunger").value(observation.hero().hunger().name());
         json.key("hero_cell").value(hero);
         json.key("hero_water").value(tiles.get(hero) == Tile.WATER);
+        // What the practice table reads (story 10.18): whether the floor is sealed, and the keys the journal shows held here.
+        json.key("sealed").value(observation.header().sealed());
+        // And the dart traps Tengu's floor draws as it lays them (story 10.19), from the same screen.
+        long darts = observation.map().traps().stream().filter(trap -> trap.kind().equals("poison dart trap")).count();
+        if (observation.header().sealed() && darts > 0) {
+            json.key("darts").value((int) darts);
+        }
+        // And the ground effects the same floor draws (story 10.21), the cells only: what the practice table splits the
+        // hit points lost by. A bomb or a shocker is a heap and the fire and the shock are blobs, all drawn on the screen.
+        if (observation.header().sealed() && observation.header().depth() == 10) {
+            effects(json, observation);
+        }
+        json.key("keys").beginArray();
+        for (var note : observation.journal().notes()) {
+            if (note.kind() == org.shatterfish.api.NoteKind.KEY && note.depth() == observation.header().depth()) {
+                json.value(note.title());
+            }
+        }
+        json.endArray();
         json.key("hero_buffs");
         buffs(json, observation.hero().buffs());
         json.key("enemies").beginArray();
@@ -223,6 +269,81 @@ public final class DebugRecord implements AutoCloseable {
         }
     }
 
+    /** The appearances of the last belief line written, so a line is written only when they change. */
+    private List<org.shatterfish.api.BeliefView.Appearance> lastBeliefs = List.of();
+
+    /**
+     * What the Brain believed about the unidentified potions and scrolls at a wait, written when it
+     * changed (issue #219, potion inference). The view is the Brain's own output, the same one the
+     * Overlay shows; the record takes it and returns nothing. Together with the {@code truth} line at
+     * the Run's end it measures calibration offline, and nothing in a Run reads either.
+     */
+    public void beliefs(int depth, long k, org.shatterfish.api.BeliefView view) {
+        if (out == null || view == null || view.appearances().equals(lastBeliefs)) {
+            return;
+        }
+        try {
+            lastBeliefs = view.appearances();
+            JsonWriter json = new JsonWriter().beginObject();
+            json.key("t").value("bel");
+            json.key("k").value(k);
+            json.key("depth").value(depth);
+            json.key("floor");
+            json.beginArray();
+            for (String fact : view.floor()) {
+                json.value(fact);
+            }
+            json.endArray();
+            json.key("ap");
+            json.beginArray();
+            for (org.shatterfish.api.BeliefView.Appearance appearance : view.appearances()) {
+                json.beginObject().key("l").value(appearance.label());
+                json.key("c");
+                json.beginArray();
+                for (org.shatterfish.api.BeliefView.Candidate candidate : appearance.candidates()) {
+                    json.beginObject().key("n").value(candidate.name()).key("p").value(Math.round(candidate.probability() * 100000)).endObject();
+                }
+                json.endArray().endObject();
+            }
+            json.endArray().endObject();
+            write(json.toJson());
+        } catch (RuntimeException failed) {
+            drop(failed);
+        }
+    }
+
+    /**
+     * The true appearance of every potion and scroll class, read from the game after the Run is over
+     * (diagnosis only: it is the one place the record reads hidden identities, and no Run reads it back).
+     */
+    private void truth() {
+        JsonWriter json = new JsonWriter().beginObject();
+        json.key("t").value("truth");
+        for (String family : List.of("potion", "scroll")) {
+            json.key(family);
+            json.beginArray();
+            Class<?>[] classes = family.equals("potion")
+                    ? com.shatteredpixel.shatteredpixeldungeon.items.Generator.Category.POTION.classes
+                    : com.shatteredpixel.shatteredpixeldungeon.items.Generator.Category.SCROLL.classes;
+            for (Class<?> one : classes) {
+                try {
+                    // A fresh item wears its Run's appearance: its name while unknown, its sprite always.
+                    com.shatteredpixel.shatteredpixeldungeon.items.Item item =
+                            (com.shatteredpixel.shatteredpixeldungeon.items.Item) com.watabou.utils.Reflection.newInstance(one);
+                    boolean known = item instanceof com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion potion
+                            ? potion.isKnown() : ((com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll) item).isKnown();
+                    json.beginObject().key("class").value(one.getSimpleName()).key("name").value(item.name())
+                            .key("image").value((long) item.image).key("known").value(known).endObject();
+                } catch (RuntimeException e) {
+                    // A Run with no handler (never started) has no truth to write.
+                }
+            }
+            json.endArray();
+        }
+        json.endObject();
+        write(json.toJson());
+    }
+
     private void drop(RuntimeException failed) {
         System.err.println("the debug record stops here and this Run goes on without it: " + failed);
         try {
@@ -234,6 +355,7 @@ public final class DebugRecord implements AutoCloseable {
     }
 
     private void ending(String cause, int depth, long turns, String killer) {
+        truth();
         JsonWriter json = new JsonWriter().beginObject();
         json.key("t").value("end");
         json.key("cause").value(cause);
