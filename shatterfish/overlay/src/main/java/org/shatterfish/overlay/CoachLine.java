@@ -79,6 +79,7 @@ final class CoachLine {
             new Template("fight", "retreat", "to back away from the fight", "heal-threshold"),
             new Template("fight", "attack", "an enemy is next to it", "hunting-adjacent-fights"),
             new Template("fight", "chokepoint", "to fight where few reach it", "adjacent-chebyshev"),
+            new Template("fight", "doorway", "to fight from a doorway", "doorway-hold"),
             new Template("fight", "approach", "to close in on the enemy", "hunting-adjacent-fights"),
             new Template("fight", "cornered", "cornered, so it fights", "faster-enemy-no-outrunning"),
             new Template("eat", "eat", "the hunger icon says eat", "hunger-icon-states"),
