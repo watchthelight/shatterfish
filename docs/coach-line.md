@@ -33,6 +33,7 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `heal/gamble` | it may heal, and it is hurt, with enemies near | [`unknown-potion-gamble`](brain-rules.md#unknown-potion-gamble) |
 | `douse/douse/water` | burning, water is near | [`burning-douse`](brain-rules.md#burning-douse) |
 | `douse/douse/ground` | burning, bare ground is near | [`burning-douse`](brain-rules.md#burning-douse) |
+| `talents/talent` | a talent point to spend | [`talents-first-tier`](brain-rules.md#talents-first-tier) |
 | `zap/zap` | an enemy is in staff range | [`staff-zap`](brain-rules.md#staff-zap) |
 | `pack/pack` | to hit from a distance | [`pack-use`](brain-rules.md#pack-use) |
 | `shoot/shoot` | an enemy is in bow range | [`bow-shoot`](brain-rules.md#bow-shoot) |

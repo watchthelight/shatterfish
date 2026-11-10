@@ -62,6 +62,7 @@ final class CoachLine {
             new Template("escape", "finish", "to finish an enemy first", "leave-cloud"),
             new Template("heal", "heal", "hurt, with enemies near", "heal-threshold"),
             new Template("heal", "gamble", "it may heal, and it is hurt, with enemies near", "unknown-potion-gamble"),
+            new Template("talents", "talent", "a talent point to spend", "talents-first-tier"),
             new Template("douse", "douse/water", "burning, water is near", "burning-douse"),
             new Template("douse", "douse/ground", "burning, bare ground is near", "burning-douse"),
             new Template("zap", "zap", "an enemy is in staff range", "staff-zap"),
@@ -188,7 +189,7 @@ final class CoachLine {
         String detail = detail(why);
         String key = switch (policy) {
             case "answer-prompt" -> head;
-            case "escape" -> head;
+            case "escape", "talents" -> head;
             case "heal" -> head.equals("gamble") ? "gamble" : "heal";
             case "zap", "shoot", "pack", "ranged" -> policy.equals("ranged") ? "throw" : policy;
             case "douse" -> detail.contains("bare") ? "douse/ground" : "douse/water";
