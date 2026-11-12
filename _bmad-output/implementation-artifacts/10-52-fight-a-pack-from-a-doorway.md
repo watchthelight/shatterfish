@@ -62,4 +62,4 @@ no walk longer than `fight.outpaced_stairs`). Reasons: `doorway N` (the walk), `
 
 ## Outcome
 
-(filled in with the numbers)
+Two ALL-40 slices (salts 1000 and 3000, 480 Runs, baseline 54fc50eaf): reach depth 5 290 to 293, reach depth 6 236 to 237, Goo kills 243 to 244, worst class -2 of 80 (Huntress Goo kills). Kept on the keep rule; the effect is inside noise. The rule fires in 149 of 480 Runs; 246 doorway episodes in the logs show no A-B-A stepping and no hold over 3 waits; 116 end in an attack. Full tables: docs/results/2026-11-12-10-52-fight-a-pack-from-a-doorway.md.
