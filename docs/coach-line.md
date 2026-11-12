@@ -27,6 +27,7 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `answer-prompt/upgrade` | to upgrade the best gear | [`upgrade-window`](brain-rules.md#upgrade-window) |
 | `answer-prompt/guess` | the likeliest kind | [`guess-window`](brain-rules.md#guess-window) |
 | `answer-prompt/leave` | to leave the window | [`shun-no-time-windows`](brain-rules.md#shun-no-time-windows) |
+| `answer-prompt/buy` | to buy it | [`buy-shop-stock`](brain-rules.md#buy-shop-stock) |
 | `escape/escape` | to get out of the fire or gas | [`leave-cloud`](brain-rules.md#leave-cloud) |
 | `escape/finish` | to finish an enemy first | [`leave-cloud`](brain-rules.md#leave-cloud) |
 | `heal/heal` | hurt, with enemies near | [`heal-threshold`](brain-rules.md#heal-threshold) |
@@ -68,6 +69,8 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `pick-up/take` | an item worth taking | [`pickup-equip-weights`](brain-rules.md#pickup-equip-weights) |
 | `open-chest/open` | a chest to open | [`chest-open-key`](brain-rules.md#chest-open-key) |
 | `open-chest/chest` | a chest to open | [`chest-open-key`](brain-rules.md#chest-open-key) |
+| `buy/buy` | food to buy | [`buy-shop-stock`](brain-rules.md#buy-shop-stock) |
+| `buy/shop` | to walk to the shop | [`buy-shop-stock`](brain-rules.md#buy-shop-stock) |
 | `equip/wear` | better gear to wear | [`pickup-equip-weights`](brain-rules.md#pickup-equip-weights) |
 | `descend/spent` | the floor is done | [`time-and-hunger-costs`](brain-rules.md#time-and-hunger-costs) |
 | `descend/hungry` | hungry, food lies below | [`floor-food-guarantees`](brain-rules.md#floor-food-guarantees) |

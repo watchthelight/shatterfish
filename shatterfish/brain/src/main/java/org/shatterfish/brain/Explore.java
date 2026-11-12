@@ -792,6 +792,12 @@ final class Explore implements Policy {
                 walk[heap.cell()] = false;
             }
         }
+        // The shopkeeper never moves aside (story 10.53), and a click on its cell is a talk or a blow.
+        for (org.shatterfish.api.ActorView actor : observation.actors().actors()) {
+            if (Buy.SHOPKEEPER.equalsIgnoreCase(actor.name())) {
+                walk[actor.cell()] = false;
+            }
+        }
         for (TrapView trap : map.traps()) {
             if (trap.active()) {
                 walk[trap.cell()] = false;

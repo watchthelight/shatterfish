@@ -108,4 +108,21 @@ class WindowMemoryTest {
         assertEquals("", later.windows().opener(), "no window open, no opener");
         assertFalse(later.windows().shunned().isEmpty(), "while the shun stays");
     }
+
+    @Test
+    @DisplayName("a fallback Step onto stock is not repeated: the stock and the shopkeeper are offered to no Policy but the buy Policy")
+    void a_fallback_step_onto_stock_is_not_repeated() {
+        Observation bare = BuyPolicyTest.room(12, 0, BuyPolicyTest.stock("small food ration", 100), 21, PromptKind.NONE, List.of());
+        Brain brain = brain();
+        Belief belief = null;
+        for (int wait = 0; wait < 60; wait++) {
+            belief = brain.update(bare, belief);
+            Brain.Decided decided = brain.decide(bare, belief);
+            assertFalse(decided.action() instanceof Action.Step step && step.cell() == BuyPolicyTest.STOCK, "wait " + wait + ": " + decided.action());
+            assertFalse(decided.action() instanceof Action.Interact || decided.action() instanceof Action.Attack,
+                    "wait " + wait + ": the shopkeeper is not talked to or struck: " + decided.action());
+            belief = brain.handed(bare, belief, decided);
+        }
+        assertTrue(Memory.of(belief).windows().shunned().isEmpty(), "and no window was ever opened to shun");
+    }
 }

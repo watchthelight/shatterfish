@@ -29,8 +29,9 @@ import java.util.Map;
  *       is the only answer that closes it), else the lowest answer, else dismiss.</li>
  *   <li><b>subclass</b>: the subclass {@link #SUBCLASSES} names for the hero's class, then "yes"
  *       to the game's are-you-sure.</li>
- *   <li><b>shop</b>: leave. The Brain has no model of prices, the shopkeeper's first option is to
- *       sell, which opens the bag, and the buy window's only button spends gold.</li>
+ *   <li><b>shop</b>: leave, except in the trade window the buy Policy opened (a Step onto, or a click on, the
+ *       stock it wants; {@link Buy#opened}), where the buy button is pressed (story 10.53). The shopkeeper's
+ *       first option is to sell, which opens the bag, and the steal button is never pressed.</li>
  *   <li><b>upgrade</b>: upgrade, when the window is the one the read onto an item opened; the window
  *       the game chains after it, while more upgrade items are held, is confirmed when its item is the
  *       worn armour, where every upgrade goes (story 4.13), and is a Brain error otherwise.</li>
@@ -100,12 +101,13 @@ final class Answers {
 
     /** Every way of closing {@code observation}'s Prompt the screen offers, best first. */
     static List<RunLog.Choice> ranked(Observation observation, Memory memory, List<Action> offered,
-                                      Codex.Knowledge knowledge) {
+                                      Codex.Knowledge knowledge, org.shatterfish.api.Tunables.Vector tunables) {
         PromptKind kind = observation.prompt().kind();
         List<RunLog.Choice> ranked = switch (rule(kind)) {
             case GENERAL -> general(observation, memory, offered);
             case SUBCLASS -> subclass(observation, offered);
-            case SHOP, SPELL -> leave(observation, offered);
+            case SHOP -> shop(observation, memory, offered, knowledge, tunables);
+            case SPELL -> leave(observation, offered);
             case UPGRADE -> upgrade(observation, memory, offered);
             case GUESS -> guess(observation, offered, knowledge);
         };
@@ -227,6 +229,29 @@ final class Answers {
             PromptKind.SHOP, "shop", PromptKind.GUESS, "guess", PromptKind.SPELL, "spell");
 
     /** Leave the window by the back key, which is all these Prompts need (ValidActions.CLOSED_BY_BACK). */
+    /**
+     * The trade window (story 10.53): its buy button when the buy Policy opened it for the heap the hero stands on
+     * ({@link Buy#opened}) and the button reads "Buy for", else leave. Never the steal button, never a sale.
+     */
+    static List<RunLog.Choice> shop(Observation observation, Memory memory, List<Action> offered,
+                                    Codex.Knowledge knowledge, org.shatterfish.api.Tunables.Vector tunables) {
+        List<RunLog.Choice> ranked = new ArrayList<>();
+        if (Buy.opened(observation, memory, knowledge, tunables)) {
+            List<String> labels = observation.prompt().options();
+            for (Action action : offered) {
+                if (action instanceof Action.AnswerPrompt answer && label(labels, answer).regionMatches(true, 0, BUY_BUTTON, 0, BUY_BUTTON.length())) {
+                    ranked.add(new RunLog.Choice(answer, Policies.CERTAIN,
+                            Buy.BUY + Beliefs.untitled(Buy.heapAt(observation, observation.hero().cell()).item())));
+                }
+            }
+        }
+        ranked.addAll(leave(observation, offered));
+        return ranked;
+    }
+
+    /** What the trade window's buy button starts with ("Buy for 100g", windows.properties wndtradeitem.buy). */
+    static final String BUY_BUTTON = "buy";
+
     static List<RunLog.Choice> leave(Observation observation, List<Action> offered) {
         List<RunLog.Choice> ranked = new ArrayList<>();
         for (Action action : offered) {

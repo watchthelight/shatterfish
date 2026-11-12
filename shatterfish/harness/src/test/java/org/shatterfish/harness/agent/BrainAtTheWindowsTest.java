@@ -5,6 +5,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
@@ -289,5 +291,106 @@ class BrainAtTheWindowsTest {
         assertTrue(brain.watched.get(closed).toString().startsWith("false/"), brain.watched.toString());
         assertFalse(brain.watched.get(closed).toString().endsWith("/null"),
                 "and the stone is still held: " + brain.watched);
+    }
+
+    /** The standard-set seed the 6.5 measurement used (a Warrior); the shop below is planted on its first floor. */
+    private static final long STANDARD_SEED = 648_322_377_831L;
+
+    /** Waits enough for a walk of two cells, the window and the purchase, and then some play. */
+    private static final int SHOP_CAP = 60;
+
+    /** The shop's cells: the stock two Steps from the hero, and the shopkeeper on another free cell beside the stock. */
+    private static int[] shop() {
+        int hero = Dungeon.hero.pos;
+        int stock = -1;
+        for (int first : PathFinder.NEIGHBOURS8) {
+            int near = hero + first;
+            if (!Dungeon.level.passable[near] || Actor.findChar(near) != null || Dungeon.level.heaps.get(near) != null) {
+                continue;
+            }
+            for (int second : PathFinder.NEIGHBOURS8) {
+                int far = near + second;
+                if (stock < 0 && Dungeon.level.passable[far] && far != hero && Actor.findChar(far) == null
+                        && Dungeon.level.heaps.get(far) == null && Dungeon.level.distance(hero, far) == 2) {
+                    stock = far;
+                }
+            }
+        }
+        assertTrue(stock >= 0, "a free cell two cells from the hero");
+        int keeper = -1;
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            int at = stock + offset;
+            if (keeper < 0 && Dungeon.level.passable[at] && at != hero && Actor.findChar(at) == null
+                    && Dungeon.level.heaps.get(at) == null && Dungeon.level.distance(hero, at) >= 2
+                    && Dungeon.level.distance(hero, at) > Dungeon.level.distance(hero, stock) - 1) {
+                keeper = at;
+            }
+        }
+        assertTrue(keeper >= 0, "a free cell for the shopkeeper");
+        return new int[] {stock, keeper};
+    }
+
+    /** Plants a shop on the hero's floor holding {@code gold}: a small ration for sale on {@code cells[0]} and the shopkeeper on {@code cells[1]}. */
+    private static void plantShop(int[] cells, int gold) {
+        Heap heap = Dungeon.level.drop(new SmallRation(), cells[0]);
+        heap.type = Heap.Type.FOR_SALE;
+        Shopkeeper shopkeeper = new Shopkeeper();
+        shopkeeper.pos = cells[1];
+        GameScene.add(shopkeeper);
+        Dungeon.gold = gold;
+    }
+
+    @Test
+    @DisplayName("the Brain buys a ration and the gold falls by its price")
+    void the_brain_buys_a_ration_and_the_gold_falls_by_its_price() {
+        int[] cells = new int[2];
+        int[] start = new int[2];
+        int price = Shopkeeper.sellPrice(new SmallRation());
+        Driven brain = new Driven(planting(() -> {
+            System.arraycopy(shop(), 0, cells, 0, 2);
+            plantShop(cells, 500);
+            start[0] = Dungeon.gold;
+            start[1] = Dungeon.hero.belongings.getItem(SmallRation.class) == null ? 0
+                    : Dungeon.hero.belongings.getItem(SmallRation.class).quantity();
+        }, observation -> new Action.Search()), observation -> Dungeon.gold);
+        RunOutcome outcome = new RunLoop().play(STANDARD_SEED, HeroClass.WARRIOR, SALT, brain, SHOP_CAP);
+
+        assertTrue(outcome.cause() != RunOutcome.Cause.BRAIN_ERROR, outcome.toString());
+        assertTrue(brain.opened(PromptKind.SHOP) > 0, "the trade window opened: " + brain.actions);
+        SmallRation held = Dungeon.hero.belongings.getItem(SmallRation.class);
+        assertNotNull(held, "the ration is in the pack");
+        assertEquals(start[1] + 1, held.quantity(), "one ration more than before");
+        assertEquals(start[0] - price, Dungeon.gold, "and the gold fell by the price shown");
+        Heap left = Dungeon.level.heaps.get(cells[0]);
+        assertTrue(left == null || left.type != Heap.Type.FOR_SALE, "the shelf is empty");
+        assertTrue(brain.actions.contains(new Action.Step(cells[0])), "it stepped onto the stock: " + brain.actions);
+    }
+
+    @Test
+    @DisplayName("the shopkeeper is never harmed")
+    void the_shopkeeper_is_never_harmed() {
+        int[] cells = new int[2];
+        Driven brain = new Driven(planting(() -> {
+            System.arraycopy(shop(), 0, cells, 0, 2);
+            plantShop(cells, 0);
+        }, observation -> new Action.Search()), observation -> Dungeon.gold);
+        RunOutcome outcome = new RunLoop().play(STANDARD_SEED, HeroClass.WARRIOR, SALT, brain, SHOP_CAP);
+
+        assertTrue(outcome.cause() != RunOutcome.Cause.BRAIN_ERROR, outcome.toString());
+        Shopkeeper keeper = null;
+        for (Actor actor : Actor.all()) {
+            if (actor instanceof Shopkeeper found) {
+                keeper = found;
+            }
+        }
+        assertNotNull(keeper, "the shopkeeper is still on the floor");
+        assertTrue(keeper.isAlive());
+        Heap stock = Dungeon.level.heaps.get(cells[0]);
+        assertNotNull(stock, "and its stock is still on the shelf");
+        assertEquals(Heap.Type.FOR_SALE, stock.type);
+        assertFalse(brain.actions.contains(new Action.Attack(cells[1])), "never struck: " + brain.actions);
+        assertFalse(brain.actions.subList(2, brain.actions.size()).contains(new Action.Interact(cells[1])),
+                "never talked to: " + brain.actions);
+        assertFalse(brain.actions.contains(new Action.Step(cells[0])), "and the stock is never stepped onto with no gold");
     }
 }

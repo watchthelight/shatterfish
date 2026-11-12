@@ -72,6 +72,42 @@ class AnswerRulesTest {
     }
 
     @Test
+    @DisplayName("a trade window the Brain did not open is left, one the buy Policy opened is bought from")
+    void a_trade_window_the_brain_did_not_open_is_left() {
+        Observation window = BuyPolicyTest.room(BuyPolicyTest.STOCK, 150, BuyPolicyTest.stock("small food ration", 100), 16,
+                PromptKind.SHOP, List.of("Buy for 100g"));
+        Brain brain = new Brain(Screens.CODEX, Screens.WEIGHTS, 7L);
+        Observation calm = BuyPolicyTest.room(12, 150, BuyPolicyTest.stock("small food ration", 100), 16, PromptKind.NONE, List.of());
+
+        // No Action handed over opened it (a person did): left, and the stock is not bought from.
+        org.shatterfish.api.Belief belief = brain.update(calm, null);
+        belief = brain.update(window, belief);
+        Brain.Decided left = brain.decide(window, belief);
+        assertEquals(new Action.DismissPrompt(), left.action(), "a window nobody at the Brain's end opened");
+        assertTrue(left.decision().chosen().why().startsWith(Answers.LEAVE), left.decision().toString());
+
+        // A Step onto some other cell opened it: left.
+        belief = brain.update(calm, null);
+        belief = brain.handed(calm, belief, new Brain.Decided(new Action.Step(11), null, List.of(), ""));
+        belief = brain.update(window, belief);
+        assertEquals(new Action.DismissPrompt(), brain.decide(window, belief).action(), "a Step elsewhere is not the Policy's");
+
+        // The Step onto the stock opened it, for a ration it can pay for: bought.
+        belief = brain.update(calm, null);
+        belief = brain.handed(calm, belief, new Brain.Decided(new Action.Step(BuyPolicyTest.STOCK), null, List.of(), ""));
+        belief = brain.update(window, belief);
+        assertEquals(new Action.AnswerPrompt(0), brain.decide(window, belief).action());
+
+        // The same Step, but the hero cannot pay: left.
+        Observation poor = BuyPolicyTest.room(BuyPolicyTest.STOCK, 99, BuyPolicyTest.stock("small food ration", 100), 16,
+                PromptKind.SHOP, List.of("Buy for 100g"));
+        belief = brain.update(calm, null);
+        belief = brain.handed(calm, belief, new Brain.Decided(new Action.Step(BuyPolicyTest.STOCK), null, List.of(), ""));
+        belief = brain.update(poor, belief);
+        assertEquals(new Action.DismissPrompt(), brain.decide(poor, belief).action(), "99 gold does not buy at 100");
+    }
+
+    @Test
     @DisplayName("the spell list is left")
     void spell() {
         assertEquals(new Action.DismissPrompt(), decide(Screens.asked(HeroClass.CLERIC, PromptKind.SPELL,

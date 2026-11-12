@@ -92,6 +92,10 @@ class TunableRegistryTest {
         BEFORE.put("ranged.min_damage_per_mille", 0L);
         BEFORE.put("descend.trample_reach", 0L);
         BEFORE.put("explore.grass_skin_below", 0L);
+        // Story 10.53: what the shop Policy buys; each new.
+        BEFORE.put("buy.food_cap", 1500L);
+        BEFORE.put("buy.healing_cap", 2L);
+        BEFORE.put("buy.armour", 1L);
     }
 
     @Test

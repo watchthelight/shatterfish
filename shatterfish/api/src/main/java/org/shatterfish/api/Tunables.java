@@ -186,6 +186,12 @@ public final class Tunables {
             "most steps walked on a spent floor to tall grass that may drop dew while the waterskin is not full: 0 never");
     public static final Tunable EXPLORE_GRASS_SKIN_BELOW = policy("explore.grass_skin_below", "Explore.GRASS_SKIN_BELOW", 0, 0, 20, 4,
             "equally short ways break toward tall grass while the waterskin shows less than this of its 20: 0 never");
+    public static final Tunable BUY_FOOD_CAP = policy("buy.food_cap", "Buy.FOOD_CAP", 1500, 0, 4000, 300,
+            "turns of food held at or under which the shop's food is bought, a ration being 300: 0 buys none");
+    public static final Tunable BUY_HEALING_CAP = policy("buy.healing_cap", "Buy.HEALING_CAP", 2, 0, 4, 1,
+            "potions of healing held under which a shop's, shown by name, is bought: 0 buys none");
+    public static final Tunable BUY_ARMOUR = policy("buy.armour", "Buy.ARMOUR", 1, 0, 1, 1,
+            "1 buys a shop's armour that absorbs more than every armour held, 0 never");
 
     /** Every registered tunable, once, sorted by name (the order a tuner and a Playbook file list them). */
     public static final List<Tunable> ALL = all();
@@ -242,7 +248,10 @@ public final class Tunables {
                 RANGED_FETCH_STEPS,
                 RANGED_MIN_DAMAGE,
                 DESCEND_TRAMPLE_REACH,
-                EXPLORE_GRASS_SKIN_BELOW));
+                EXPLORE_GRASS_SKIN_BELOW,
+                BUY_FOOD_CAP,
+                BUY_HEALING_CAP,
+                BUY_ARMOUR));
         found.sort(java.util.Comparator.comparing(Tunable::name));
         for (int i = 1; i < found.size(); i++) {
             Canon.require(!found.get(i).name().equals(found.get(i - 1).name()), "a tunable is registered once: " + found.get(i).name());

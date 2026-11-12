@@ -23,6 +23,7 @@ boss
 bow
 burning
 but
+buy
 by
 cannot
 case
@@ -51,9 +52,9 @@ enemy
 enough
 exit
 few
-finish
 fight
 fights
+finish
 fire
 first
 floor
@@ -129,6 +130,7 @@ say
 says
 scroll
 search
+shop
 shows
 so
 spot
