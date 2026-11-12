@@ -382,7 +382,7 @@ final class Fight implements Policy {
      * the hero's cell is already one few enemies can reach; else a Stand with the first Step of the shortest walk to such a
      * cell that the hero gets to before any awake enemy does. A pack is {@link #DOORWAY_PACK} or more awake, mobile enemies
      * within {@link #PACK_RANGE} cells; the rule is off on a sealed floor (the boss fights have their own) and when the
-     * retreat is the stairs, which break contact (a hostile never follows, Mob.java:1725-1745). A cell few can reach is
+     * retreat is the stairs, which break contact (only allies are carried across a level change, Mob.holdAllies, Mob.java:1725-1745; docs/rules/combat.md). A cell few can reach is
      * one with at most {@link #DOORWAY_ENGAGE} neighbours an enemy can stand on ({@link #engage}): every character attacks
      * any of its eight neighbours (Level.java:1555, Mob.java:561-563), so a corridor lets one enemy at a time at the front.
      * The walk keeps off cells beside an enemy, is at most {@code fight.doorway_steps} long, and with an awake faster enemy

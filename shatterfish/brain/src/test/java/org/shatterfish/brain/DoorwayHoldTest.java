@@ -134,6 +134,19 @@ class DoorwayHoldTest {
     }
 
     @Test
+    @DisplayName("control: a corridor whose walls were never seen is not a doorway, the cells beside it may be open")
+    void unseen_walls_are_open() {
+        Observation unseen = FightPolicyTest.screen(20, false,
+                "###################",
+                "#####.............#",
+                "...@...B.B.B......#",
+                "     .............#",
+                "###################");
+        Brain.Decided decided = after(unseen);
+        assertFalse(why(decided).startsWith("hold: doorway"), decided.decision().toString());
+    }
+
+    @Test
     @DisplayName("control: one enemy is not a pack, however good the corridor")
     void one_is_not_a_pack() {
         Observation lone = FightPolicyTest.screen(20, false,
