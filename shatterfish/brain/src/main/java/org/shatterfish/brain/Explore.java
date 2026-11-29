@@ -170,7 +170,7 @@ final class Explore implements Policy {
 
     @Override
     public boolean enters(Observation observation, Memory memory) {
-        return Calm.quiet(observation, knowledge);
+        return Calm.quiet(observation, knowledge) || Calm.stalled(observation, memory, knowledge);
     }
 
     @Override

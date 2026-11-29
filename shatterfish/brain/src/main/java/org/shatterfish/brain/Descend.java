@@ -127,9 +127,15 @@ final class Descend implements Policy {
     @Heuristic("rest-before-descend")
     static final int REST_TIGHT_PER_MILLE = 1000;
 
-    /** The most spots searched on a floor while looking for an exit never seen: three times explore's. */
+    /**
+     * The most spots searched on a floor while looking for an exit never seen. A search is certain only within one cell of
+     * the hero (Hero.java:2569-2573), so a floor of any size has more wall to cover than three times explore's budget
+     * reaches; past the old budget the fallback walked at random for hundreds of Decisions (story 10.56, Run
+     * QYF-CSG-MOZ at salt 3016 on depth 4). The cap is now a ceiling no floor reaches, and the search ends when no wall
+     * worth a spot is left.
+     */
     @Heuristic("hidden-exit-search")
-    static final int SEARCHES = 3 * Explore.SEARCHES;
+    static final int SEARCHES = 200;
 
     /** The exits a click on travels: the open exit, and the boss floor's once unlocked (Tile.java). */
     private static final java.util.Set<Tile> OPEN_EXITS = java.util.EnumSet.of(Tile.EXIT, Tile.UNLOCKED_EXIT);
@@ -166,7 +172,8 @@ final class Descend implements Policy {
 
     @Override
     public boolean enters(Observation observation, Memory memory) {
-        return Calm.quiet(observation, knowledge) && !observation.header().sealed();
+        return (Calm.quiet(observation, knowledge) || Calm.stalled(observation, memory, knowledge))
+                && !observation.header().sealed();
     }
 
     @Override

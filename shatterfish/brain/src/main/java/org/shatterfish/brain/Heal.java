@@ -131,7 +131,11 @@ final class Heal implements Policy {
     public RunLog.Choice choose(Observation observation, Memory memory, List<Action> offered, Stream stream) {
         HeroSection hero = observation.hero();
         int danger = danger(observation, knowledge, memory, goo, tengu, tunables);
-        if (hero.hp() > danger || hero.ht() - hero.hp() < firstTurn(hero.ht())) {
+        // A hero at the low-health warning that has held Fight.HOLDS waits for an enemy that never came (an idle skeleton
+        // across a gap, a sleeper out of reach) drinks a known potion all the same: the wait is not healing it, and the
+        // enemy is still in view (story 10.56).
+        boolean waitedOut = 1000L * hero.hp() < 334L * hero.ht() && memory.holds() >= Fight.HOLDS;
+        if ((hero.hp() > danger && !waitedOut) || hero.ht() - hero.hp() < firstTurn(hero.ht())) {
             return null;
         }
         if (memory.drank() >= 0 && !spent(hero.ht(), memory.waits() - memory.drank(), tunables)) {

@@ -31,6 +31,20 @@ final class Calm {
     }
 
     /**
+     * An enemy is in view, the fight Policy has held {@link Fight#HOLDS} waits for it and has nothing more to do (it neither
+     * comes nor can be reached or fled), and it is not beside the hero: the screen is then as good as quiet for the Policies
+     * that walk the floor (story 10.56). Without this they stood aside for an enemy that never moved, and the fallback took
+     * every Decision. It reads the Memory's wait count and the screen, nothing hidden.
+     */
+    static boolean stalled(Observation observation, Memory memory, Codex.Knowledge knowledge) {
+        if (observation.header().prompt() != PromptKind.NONE || memory.holds() < Fight.HOLDS) {
+            return false;
+        }
+        List<ActorView> enemies = Fight.enemies(observation, knowledge);
+        return !enemies.isEmpty() && Fight.nearest(observation.map(), observation.hero().cell(), enemies) > 1;
+    }
+
+    /**
      * No enemy in view, or the nearest farther than {@link Traps#ENGAGED} cells (issues #184, #203): a fight has
      * not begun, so the hero may search ahead of a Step near a shown trap. It says nothing of a Prompt; a caller
      * that cares checks it.

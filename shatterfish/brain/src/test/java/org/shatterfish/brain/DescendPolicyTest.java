@@ -287,6 +287,28 @@ class DescendPolicyTest {
     }
 
     @Test
+    @DisplayName("an exit never seen on a large floor: the search goes on past the old budget of thirty-six spots while a wall is left (story 10.56)")
+    void exit_search_outlasts_the_old_budget() {
+        Observation large = ExplorePolicyTest.screen(4,
+                "########################################",
+                "#@.....................................#",
+                "#......................................#",
+                "#......................................#",
+                "#......................................#",
+                "########################################");
+        assertTrue(large.map().transitions().isEmpty());
+        // Thirty-six spots along the top wall, the budget the Policy had before this story: the bottom and both
+        // ends are still uncovered, and a search is certain to find a hidden door within one cell (Hero.java:2569-2573).
+        List<Memory.Spot> top = new ArrayList<>();
+        for (int i = 0; i < 3 * Explore.SEARCHES; i++) {
+            top.add(new Memory.Spot(4, 0, 42 + i));
+        }
+        Brain.Decided decided = brain().decide(large, at(top, 10, 1, 0).belief());
+        assertEquals(Descend.NAME, decided.decision().policy(), decided.decision().toString());
+        assertTrue(decided.decision().chosen().why().startsWith("no exit: search"), decided.decision().chosen().why());
+    }
+
+    @Test
     @DisplayName("it stands aside while the explore Policy owes a rest before going back down, or the hero is inside a region the fight Policy retreated from")
     void yields_to_the_fight_plans() {
         List<Memory.Spot> dwelt = new ArrayList<>();
