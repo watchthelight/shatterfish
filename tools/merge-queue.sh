@@ -33,9 +33,10 @@ if ! git -c user.name=watchthelight -c user.email=admin@watchthelight.org merge 
   # Git merges sprint-status.yaml by line, and the rows of neighbouring stories are neighbouring lines, so a
   # branch conflicts with the bookkeeping of the story merged before it. That one file is merged by key
   # (tools/merge-sprint-status.py, which refuses a key both sides changed); any other conflict stops the merge.
+  # The helper reads the two sides from the repository and works the base out itself: a stacked branch has two
+  # merge bases with main, and the base git makes of them (index stage 1) holds conflict markers.
   SS=_bmad-output/implementation-artifacts/sprint-status.yaml; U=$(git diff --name-only --diff-filter=U)
-  if [ "$U" = "$SS" ] && git show ":1:$SS" > "$SF_STATE/ss$P.base" && git show ":2:$SS" > "$SF_STATE/ss$P.ours" && git show ":3:$SS" > "$SF_STATE/ss$P.theirs" \
-     && python "$SF_TOOLS/merge-sprint-status.py" "$SF_STATE/ss$P.base" "$SF_STATE/ss$P.ours" "$SF_STATE/ss$P.theirs" "$SS" \
+  if [ "$U" = "$SS" ] && python "$SF_TOOLS/merge-sprint-status.py" --git HEAD MERGE_HEAD "$SS" "$SS" \
      && git add "$SS" && git -c user.name=watchthelight -c user.email=admin@watchthelight.org commit -q -m "Merge #$P: $T"; then
     echo "SPRINT-STATUS-BY-KEY$P"
   else
