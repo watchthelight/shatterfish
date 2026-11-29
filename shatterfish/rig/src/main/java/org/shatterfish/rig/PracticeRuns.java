@@ -239,14 +239,13 @@ public final class PracticeRuns {
         }
     }
 
-    private static boolean one(DirectionSelect.Pick pick, Path folder, Path working, String classpath, Path codex,
-                               Path weights, Path playbook, String commit, String brain, Practice practice, int cap)
-            throws IOException, InterruptedException {
-        Files.createDirectories(working);
+    /** The command of one child Run: the JVM with the Run flags, then the play entry point and its arguments. */
+    static List<String> command(DirectionSelect.Pick pick, Path folder, String classpath, Path codex,
+                                Path weights, Path playbook, String commit, String brain, Practice practice,
+                                int cap) {
         var triple = pick.entry();
-        List<String> command = new ArrayList<>(List.of(
-                Runner.javaExecutable().toString(),
-                "-cp", classpath, RunOne.class.getName(),
+        List<String> command = Runner.playJvm(classpath, RunOne.class.getName());
+        command.addAll(List.of(
                 RunOne.SEED, Long.toString(triple.seed()),
                 RunOne.CLASS, triple.heroClass().name(),
                 RunOne.SALT, Long.toString(pick.salt()),
@@ -264,6 +263,15 @@ public final class PracticeRuns {
             command.add(RunOne.PLAYBOOK);
             command.add(playbook.toAbsolutePath().toString());
         }
+        return command;
+    }
+
+    private static boolean one(DirectionSelect.Pick pick, Path folder, Path working, String classpath, Path codex,
+                               Path weights, Path playbook, String commit, String brain, Practice practice, int cap)
+            throws IOException, InterruptedException {
+        Files.createDirectories(working);
+        var triple = pick.entry();
+        List<String> command = command(pick, folder, classpath, codex, weights, playbook, commit, brain, practice, cap);
         ProcessBuilder builder = new ProcessBuilder(command).directory(working.toFile()).redirectErrorStream(true);
         // The debug record names the killer, which the table prints; it is written after each wait and
         // read by nobody while the Run is played (issue #219).
