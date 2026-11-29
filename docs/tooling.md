@@ -260,6 +260,16 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   `$SF_STATE/measure/<label>/pooled.md`. It passes `--out` as a Windows-form path (`cygpath -m`),
   because an MSYS `/c/...` path makes Java write under `C:\c\`. It refuses the `goo`, `holdout`
   and `tengu` sets. Means and medians are not pooled; read them in each slice's `direction.md`.
+- **`pool-direction.py <folder> [<folder> ...]`** is the pooling itself. It sums every row of
+  the form `n/m | n/m` and the Runs row per class, and builds the pooled block from the classes
+  instead of copying a slice's own. Past depth 5 it carries two more things. The
+  `deaths by depth 1..N` row is summed depth by depth, per class and pooled. The table files a
+  death under the deepest floor its Run reached, not the floor it died on (#503), so the columns
+  from depth N down add up to the Runs that died after reaching depth N. The `reach depth 4` and
+  `reach depth 6` rows, which a slice prints only in its own pooled block, are summed into the
+  pooled block; there is no such figure per class. A folder that lacks a row the others have is
+  refused by name, because the sum would be short. `python tools/pool-direction.py --self-test`
+  checks all of this on planted tables, and CI runs it in the step "Test the operations tools".
 
 Machine limits, and why each threshold has its number, are in the comments at the top of each script.
 
