@@ -43,8 +43,11 @@ hooks:
 
 # Each idea is a file in docs/ideas/ that is deliberately not in the nav: the nav would be one more
 # file every idea-adding pull request edits. docs/hooks/ideas_index.py lists them on ideas/index.md.
+# The same holds for dated results pages (issue #489): docs/hooks/built_registers.py lists those the curated
+# table of results/index.md does not link, from the folder.
 not_in_nav: |
   /ideas/2*.md
+  /results/2*.md
 
 theme:
   name: material
@@ -202,76 +205,7 @@ nav:
       - E1 throughput and tactics: results/e1-throughput.md
       - Calibrating the bounds: results/calibration-v4.0.2.md
       - "Calibrating the bounds, v4.0.0 (history)": results/calibration-v4.0.0.md
-      - The random Baseline: results/2026-09-23-random-baseline.md
-      - The worse Brain, rejected: results/2026-09-23-worse-brain.md
-      - "Direction check: story 4.13": results/2026-09-26-4-13-direction-check.md
-      - "Baseline at v4.0.2": results/2026-10-25-feb88de55.md
-      - "Replay seek cost: story 8.5": results/2026-10-27-replay-seek-cost.md
-      - "Leaving harmful clouds: issue 408": results/2026-10-30-leave-harmful-clouds.md
-      - "Goo baseline at 5b48107f9": results/2026-10-25-goo-baseline-5b48107f9.md
-      - "No walking away from a faster enemy": results/2026-10-26-219-no-outrunning-fast-enemies.md
-      - "A piranha is a thing of the water": results/2026-10-26-219-piranha-water.md
-      - "The shore just crossed is not set again": results/2026-10-26-288-piranha-oscillation.md
-      - "Identities from find counts": results/2026-10-29-410-identity-from-counts.md
-      - "Keep out of a red sentry's floor": results/2026-10-26-219-sentry-floor.md
-      - "Profile 6 tuning tables at 7b1212eea": results/2026-10-26-profile6-tuning-7b1212eea.md
-      - "Goo baseline on Profile 6 at 7b1212eea": results/2026-10-26-goo-baseline-7b1212eea.md
-      - "Fight Goo on ground a pump can be dodged on": results/2026-10-26-219-goo-fight-position-and-wash.md
-      - "Throughput with the Brain attached": results/2026-10-26-throughput-7b1212eea.md
-      - "Simulator speed": results/2026-10-26-simulator-speed.md
-      - "Isolation spike": results/2026-10-28-isolation-spike.md
-      - "The properties measurement": results/2026-10-26-6-5-the-properties-measurement.md
-      - "The candidate comparison": results/2026-10-26-6-6-the-candidate-comparison.md
-      - "The variant classifier": results/2026-10-26-7-8-the-variant-classifier.md
-      - "Story 5.16, the sewers run": results/2026-10-25-5-16-the-sewers-run.md
-      - "Story 6.3, the search leak test": results/2026-10-26-6-3-the-search-leak-test.md
-      - "Date gating from the changelog": results/2026-10-26-7-9-date-gating-from-the-changelog.md
-      - "Upgrade allocation": results/2026-10-26-7-4-upgrade-allocation.md
-      - "Wear an upgraded armour": results/2026-10-27-305-wear-upgraded-armour.md
-      - "Per-boss playbooks": results/2026-10-27-7-5-per-boss-playbooks.md
-      - "Evaluation terms in the Decision": results/2026-10-27-8-1-decision-terms.md
-      - "The measured win rate": results/2026-10-27-7-10-the-measured-win-rate.md
       - "Boss practice kit": results/e10-practice-kit.md
-      - "E10 W1, the new instruments": results/2026-10-28-e10-w1-instruments.md
-      - "Story 10.8, the Skeleton deaths": results/2026-10-28-10-8-skeleton-deaths.md
-      - "E10 W2, prison food budgeting": results/2026-10-29-e10-w2-prison-food.md
-      - "E10, early food economy": results/2026-10-29-e10-early-food-economy.md
-      - "Story 10.9, the DM-100 deaths": results/2026-10-29-10-9-dm100-lightning.md
-      - "Story 10.10, the Guard chain pull": results/2026-11-08-10-10-guard-chain-pull.md
-      - "Story 10.43, the Guard chain when fleeing": results/2026-11-08-10-43-guard-chain-when-fleeing.md
-      - "Story 10.7, the Prison diagnosis": results/2026-10-30-10-7-the-prison-diagnosis.md
-      - "Story 10.37, the first tuning run": results/2026-11-07-10-37-the-first-tuning-run.md
-      - "Story 10.39, Prison food, second pass": results/2026-10-30-10-39-prison-food-the-second-pass.md
-      - "Story 10.38, the Goo fight": results/2026-10-30-10-38-the-goo-fight.md
-      - "Story 10.17, the power curve": results/2026-10-31-10-17-the-power-curve.md
-      - "Issue 429, Goo on dry ground": results/2026-10-30-429-goo-dry-ground.md
-      - "Story 10.40, the Sewers killers": results/2026-10-31-10-40-sewers-killers.md
-      - "Story 10.42, the deaths before Goo": results/2026-11-08-10-42-the-deaths-before-goo.md
-      - "Issue 435, the unknown-potion gamble": results/2026-11-08-435-unknown-potion-gamble.md
-      - "Story 10.52, fight a pack from a doorway": results/2026-11-12-10-52-fight-a-pack-from-a-doorway.md
-      - "Story 10.48, the fight uses the pack": results/2026-11-09-10-48-the-pack-fight.md
-      - "Story 10.30, the Cleric plays its kit": results/2026-11-09-10-30-the-cleric-plays-its-kit.md
-      - "Story 10.27, the Rogue plays its kit": results/2026-11-09-10-27-the-rogue-plays-its-kit.md
-      - "Story 10.28, the Huntress plays its kit": results/2026-11-09-10-28-the-huntress-plays-its-kit.md
-      - "Issue 432, the pre-seal potion test": results/2026-11-09-432-preseal-potion-test.md
-      - "Story 10.45, food worth the walk": results/2026-11-09-10-45-food-worth-the-walk.md
-      - "Story 10.47, wear and wield better gear": results/2026-11-09-10-47-wear-and-wield-better-gear.md
-      - "Story 10.49, missile, dew and pick-up worth levers": results/2026-11-09-10-49-missiles-dew-pickup-worth.md
-      - "Story 10.13, the Swarm and the corridor": results/2026-10-31-10-13-swarm-split.md
-      - "Story 10.11, Thief and Bandit": results/2026-11-07-10-11-thief-and-bandit.md
-      - "Story 10.46, why fatal fights start hurt": results/2026-11-08-10-46-why-fatal-fights-start-hurt.md
-      - "Story 10.11, hit the thief first": results/2026-11-08-10-11-thief-first.md
-      - "The E7 Brain on holdout": results/2026-10-27-e7-holdout.md
-      - "Generated: H-0002": results/2026-09-23-H-0002.md
-      - "Generated: H-0008": results/2026-10-27-H-0008.md
-      - "Generated: H-0009": results/2026-10-27-H-0009.md
-      - "Generated: Profile 6 baseline, played again": results/2026-10-27-p6-baseline-standard.md
-      - "Generated: H-0004": results/2026-09-23-H-0004.md
-      - "Generated: H-0005, first": results/2026-09-23-H-0005-1.md
-      - "Generated: H-0005, second": results/2026-09-23-H-0005-2.md
-      - "Generated: H-0006": results/2026-09-23-H-0006.md
-      - "Generated: H-0007, undecided": results/2026-09-23-H-0007.md
-      - "Determinized fight search": results/2026-10-29-fight-search.md
   - BMAD artifacts: bmad/index.md
   - Upstream guides (on GitHub):
       - Compiling for desktop: https://github.com/watchthelight/shatterfish/blob/main/docs/getting-started-desktop.md
