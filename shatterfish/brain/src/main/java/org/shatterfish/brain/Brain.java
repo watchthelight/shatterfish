@@ -570,6 +570,7 @@ public final class Brain {
         if (memory.bounces() >= Memory.BOUNCES && memory.prior() >= 0) {
             Action back = new Action.Step(memory.prior());
             offered = offered.stream().filter(action -> !action.equals(back)).toList();
+            stock = stock.stream().filter(action -> !action.equals(back)).toList();
         }
         // Ground near a trap the screen shows may hold one it does not (issue #184, Traps): with an enemy in
         // view no Step onto ground no search has covered is offered to any Policy; a calm hero is made to
