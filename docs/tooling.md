@@ -138,10 +138,43 @@ Pre-mortem: the user renames or deletes a referenced skill and a project skill s
 ## 8. CI on a self-hosted runner
 
 The `build` workflow can run on the owner's machine instead of GitHub's runners. GitHub's free
-runners have four cores, so CI splits the build into four module jobs. A pull request build
-took 42.8 minutes at the median (measured 2026-11-12); `:rig:check` alone is 35 to 47 minutes and
-the harness tests 12 to 16. The owner's machine has 24 threads, and one `./gradlew build --parallel` there does the
-same work in one Gradle JVM.
+runners have four cores, so CI splits the build into parallel jobs. Until 2026-11-29 a pull
+request build took 42.8 minutes at the median (measured 2026-11-12), because `:rig:check` alone
+was one job of 32 to 47 minutes. It is now three shards (ADR-0027) and the pull request's run
+took 15.5 minutes, set by the harness job. The owner's machine has 24 threads, and one
+`./gradlew build --parallel` there does the same work in one Gradle JVM.
+
+**The rig shards.** `-Pshatterfish.shard=K/N` runs only the rig test classes whose top-level
+name hashes to shard K of N; a nested class runs with its outer class, and a new test class
+lands in a shard with no list to edit. Without the property `:rig:test` runs everything, which
+is what `./gradlew build`, the self-hosted job and the merge queue's local gate do. The proof
+that the shards partition the tests is `sh tools/check-rig-shards.sh 3`, which compares
+`--test-dry-run` selections (67 classes and 409 tests unsharded; 15, 25 and 27 classes in the
+shards); CI runs it in the shortest job and prints the table to the job summary, and each shard
+job prints its own class and test counts. Run the script locally behind `gradle-gate.sh` after
+any change to the filter, with `GRADLE_ARGS="-Pshatterfish.testForks=1 --max-workers=1"`.
+
+Measured on run 46237937505 (pull request #492, 2026-11-29), wall time per job:
+
+| job | before (run 46224511068, a push to main) | after |
+|---|---|---|
+| rig | 34.2 minutes | `rig 1/3` 11.8, `rig 2/3` 10.7, `rig 3/3` 7.5 |
+| harness | 16.1 | 15.4 |
+| api, brain, overlay, upstream + assemble | 2.7 (without the partition check) | 3.9 (with it, 48 s) |
+| codex | 2.7 | 1.7 |
+| whole pull request | 34.3 (job start to gate) | 15.5 |
+
+The longest rig class is `TunableNoChangeTest` (one test, 573 s in its shard, 1,135 s in the
+unsharded run where two forks share four cores with others); it sits in `rig 1/3`, which is
+the longest shard, and no shard can finish before it does. `PlaybookEquivalenceTest` (486 s) is
+in `rig 2/3`. The fixed cost of a shard (job start to the first test) is about one minute: the
+checkout, JDK, Gradle and vanilla steps take 15 to 20 seconds and compiling the rig's test
+classes about 30 seconds, mostly from the build cache (read from the job log timestamps, not a separate measurement). That is why three shards and not four: a
+fourth would save little, because the longest class is already 573 s of the 12 minutes, and
+would repeat the minute. The salt in `shatterfish/rig/build.gradle` was picked from the class
+times of run 46224511068 so that the summed times come out near 1,300 seconds each; it is a
+tuning number and any value keeps the partition. The next pole is `harness` at 15.4 minutes;
+narrowing the test inputs (`harness/build.gradle`, `rig/build.gradle`) is the next story.
 
 - **Switch:** the repository variable `SF_RUNNER`. When it is `self-hosted`, the job
   `build (self-hosted)` runs on a runner labelled `shatterfish` and the four module jobs are

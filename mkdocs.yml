@@ -141,6 +141,7 @@ nav:
       - ADR-0024 Boss practice Runs: adr/0024-boss-practice-runs.md
       - ADR-0025 Classloader-isolated rollout world: adr/0025-classloader-isolated-rollout-world.md
       - ADR-0026 Tunable registry and SPSA: adr/0026-tunable-registry-and-spsa.md
+      - ADR-0027 Rig test shards: adr/0027-rig-test-shards.md
   - Rules:
       - rules/index.md
       - The Brain's Rules index: brain-rules.md
