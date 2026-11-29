@@ -224,9 +224,15 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   by line, and the rows of neighbouring stories are neighbouring lines, so the second story of a
   train used to conflict with the bookkeeping of the first and cost a push and a CI round for a
   change to no code. The helper refuses a key that both sides changed and a branch that edited a
-  comment line; the merge then stops with `MERGE-CONFLICT<N>` as before. Its test is
+  comment line; the merge then stops with `MERGE-CONFLICT<N>` as before. The queue calls it with
+  `--git HEAD MERGE_HEAD`, so the helper reads both sides from the repository and works the base
+  out itself. A stacked branch (one that merged the branch ahead of it and main) has two merge
+  bases with main once the branch ahead is merged; git makes its base by merging the two by line,
+  which conflicts in the same rows, so the base it hands out holds conflict markers. The helper
+  merges the two bases by key instead and refuses more than two. Its test is
   `python tools/merge-sprint-status.py --self-test`, which also checks that git's own line merge
-  cannot do the planted cases; CI does not run it.
+  cannot do the planted cases and builds a small repository with a stacked train; CI does not
+  run it.
 - **`gradle-gate.sh`** blocks until a new Gradle job is welcome: fewer Gradle wrapper JVMs than
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
