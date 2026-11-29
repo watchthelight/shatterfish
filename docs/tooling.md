@@ -269,7 +269,7 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   `reach depth 6` rows, which a slice prints only in its own pooled block, are summed into the
   pooled block; there is no such figure per class. A folder that lacks a row the others have is
   refused by name, because the sum would be short. `python tools/pool-direction.py --self-test`
-  checks all of this on planted tables.
+  checks all of this on planted tables, and CI runs it in the step "Test the operations tools".
 
 Machine limits, and why each threshold has its number, are in the comments at the top of each script.
 
