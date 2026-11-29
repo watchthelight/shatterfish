@@ -59,8 +59,10 @@ merge-base `54fc50eaf`, with the epic's keep rule.
 
 ## Outcome
 
-Kept on the first variant, no second variant needed. Two ALL-40 slices (480 Runs pooled, 240 per slice) against baseline `54fc50eaf`: reach depth 5
-290 to 300, reach depth 6 236 to 249, reach depth 8 32 to 45, Goo kills 243 to 256. Worst class is 2 worse (Mage and Duelist in Goo kills); no class
-is 8 or more worse. The rule drank about 1.9 times per Run (927 drinks: calm 599, fight 191, descent 137), never below the 15% gain floor. Numbers and tables:
+Kept on the first variant, after one fix: CI found the Policy drinking before a hungry hero with food ate, so it now stands aside when the eat
+Policy would act (a `DrinkPolicyTest` case fails without the guard). Re-measured on two ALL-40 slices (480 Runs pooled, 240 per slice) against
+baseline `0b6c9c8d4`: reach depth 5 315 to 318, reach depth 6 261 to 267, reach depth 8 37 to 53, Goo kills 272 to 272. Worst class is the Duelist,
+6 worse in Goo kills; no class is 8 or more worse. The rule drank 1.96 times per Run (942 drinks: calm 588, fight 217, descent 137), never below
+the 15% gain floor. Numbers and tables:
 `docs/results/2026-11-12-10-51-drink-the-waterskin.md`. The harness, `Observer` and executor are unchanged. ADR-0019: without the Brain
 registration, 3 of the 12 `DrinkPolicyTest` tests fail.
