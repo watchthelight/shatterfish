@@ -208,8 +208,11 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   check. A lock that nobody has touched for five minutes belongs to a waiter that died, and the
   next waiter takes it. `SF_GATE_LOCK_POLL` (seconds, 15 by default) sets how often a waiter
   tries for the lock; the merge queue uses 1, so a merge goes ahead of measurements and tests.
-  `sh tools/test-gradle-gate.sh` checks the refresh in about a minute, with its own state folder;
-  run it after any change to the gate. CI does not run it.
+  The gate only waits and runs nothing: write `sh tools/gradle-gate.sh && ./gradlew ...`. A
+  command passed to it is refused with exit 2 before the lock is taken, because a gate that
+  accepted it would open, exit 0 and start no job, and the caller would wait on an empty log.
+  `sh tools/test-gradle-gate.sh` checks that refusal and the refresh in about a minute, with its
+  own state folder; run it after any change to the gate. CI does not run it.
 - **`throttle.ps1`** keeps every `java.exe` at Idle priority on all logical cores, so the desktop
   stays usable while the rig runs.
 - **`watchdog.ps1`** stops every `java.exe` and logs to `$SF_STATE/watchdog.log` when there are
