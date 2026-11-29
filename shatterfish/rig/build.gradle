@@ -59,6 +59,36 @@ tasks.named('test') {
     inputs.file(rootProject.file('docs/results/nightly.md')).withPropertyName('nightlyPage').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// CI shards (issue #487, ADR-0027). `-Pshatterfish.shard=K/N` runs only the test classes whose
+// top-level name hashes to shard K of N (K from 1 to N). A class file `Outer$Inner.class` hashes as
+// `Outer`, so a nested class always runs with its outer class, and a new test class needs no list
+// edit: it lands in a shard by its name. Without the property nothing changes and every class runs.
+// SHARD_SALT is a number tuned once against measured class times (docs/tooling.md, section 8) to
+// even out the shards; it is not a register. Any value gives a valid partition, only a less even one.
+def shardProperty = project.findProperty('shatterfish.shard')
+def shardSalt = '2692'
+tasks.named('test') {
+    // The shard is an input: a build cache hit for the unsharded task must never stand in for a shard.
+    inputs.property('shard', shardProperty ?: 'all')
+    if (shardProperty != null) {
+        def m = (shardProperty.toString() =~ /^(\d+)\/(\d+)$/)
+        if (!m.matches()) throw new GradleException("-Pshatterfish.shard must look like K/N, got '${shardProperty}'")
+        int index = m.group(1) as int
+        int count = m.group(2) as int
+        if (count < 1 || index < 1 || index > count) {
+            throw new GradleException("-Pshatterfish.shard=${shardProperty}: K must be from 1 to N")
+        }
+        include { FileTreeElement e ->
+            if (e.directory) return true
+            if (!e.name.endsWith('.class')) return false
+            String top = e.relativePath.pathString.substring(0, e.relativePath.pathString.length() - '.class'.length()).replace('/', '.')
+            int nested = top.indexOf('$')
+            if (nested >= 0) top = top.substring(0, nested)
+            Math.floorMod((shardSalt + top).hashCode(), count) == index - 1
+        }
+    }
+}
+
 // `./gradlew :rig:gallery --args="<folder> [--snapshots N]"` writes gallery.md for a folder the Rig
 // wrote -- the Runner already writes one after every invocation -- and with --snapshots the last N
 // waits of every Run into snapshots/ (story 3.12, FR-26).
