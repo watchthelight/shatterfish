@@ -346,14 +346,13 @@ public final class Direction {
         }
     }
 
-    private static boolean one(DirectionSelect.Pick pick, Path folder, Path working, String classpath,
-                               Path codex, Path weights, Path playbook, String commit, String brain,
-                               String tunables, String search) throws IOException, InterruptedException {
-        Files.createDirectories(working);
+    /** The command of one child Run: the JVM with the Run flags, then the play entry point and its arguments. */
+    static List<String> command(DirectionSelect.Pick pick, Path folder, String classpath, Path codex,
+                                Path weights, Path playbook, String commit, String brain, String tunables,
+                                String search) {
         var triple = pick.entry();
-        List<String> command = new ArrayList<>(List.of(
-                Runner.javaExecutable().toString(),
-                "-cp", classpath, DirectionPlay.class.getName(),
+        List<String> command = Runner.playJvm(classpath, DirectionPlay.class.getName());
+        command.addAll(List.of(
                 RunOne.SEED, Long.toString(triple.seed()),
                 RunOne.CLASS, triple.heroClass().name(),
                 RunOne.SALT, Long.toString(pick.salt()),
@@ -376,6 +375,16 @@ public final class Direction {
                 command.add(tunables);
             }
         }
+        return command;
+    }
+
+    private static boolean one(DirectionSelect.Pick pick, Path folder, Path working, String classpath,
+                               Path codex, Path weights, Path playbook, String commit, String brain,
+                               String tunables, String search) throws IOException, InterruptedException {
+        Files.createDirectories(working);
+        var triple = pick.entry();
+        List<String> command = command(pick, folder, classpath, codex, weights, playbook, commit, brain,
+                tunables, search);
         ProcessBuilder builder = new ProcessBuilder(command).directory(working.toFile()).redirectErrorStream(true);
         org.shatterfish.harness.log.DebugRecord.inherit(builder);
         Process child = builder.start();
