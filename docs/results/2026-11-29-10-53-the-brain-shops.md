@@ -57,6 +57,10 @@ in between (a fight on the way), after which the walk resumed and finished.
 
 ## Keep rule
 
+The two guard columns did not move: reach depth 5 is 315 of 480 on both sides and Goo kills are 272 of 480 on both sides, in every class. That is
+by construction (the shop is on depth 6, past Goo), so they guard against harm and cannot show the gain. The gain is in the ending-depth table
+above: depth 6 fewer by 42 (115 to 73), depth 7 more by 31 (115 to 146), depth 8 more by 7 (31 to 38), 678 purchases in 235 Runs.
+
 Pooled over 480 Runs: reach depth 5 is not worse (315 and 315), Goo kills are not worse (272 and 272), no class is 8 or more worse of 80 (none is
 worse at all). The change fires (235 Runs, 678 purchases) and moves deaths from depth 6 to depths 7 to 10. Kept.
 
