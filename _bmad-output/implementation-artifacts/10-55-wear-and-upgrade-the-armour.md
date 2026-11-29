@@ -12,7 +12,7 @@ context: []
 
 **Problem:** the death audit of depths 6 to 8 (`docs/ideas/2026-11-12-what-loses-on-depths-6-to-8.md`, lever 3) found 138
 of 145 Runs past Goo arrive on depth 6 in cloth and 79 die with a heavier piece unworn. It guessed at a hidden-level
-skip in `TestItem.java:585`. Why does found armour stay in the pack, and which piece do the scrolls of upgrade go into?
+skip in `TestItem.heaviest`. Why does found armour stay in the pack, and which piece do the scrolls of upgrade go into?
 
 **Approach:** read the Equip and item-testing Policies against the finished Run logs of the audit's slice (240 Runs,
 `arrivals.tsv` per Run), count why each heavier armour stayed unworn, change the smallest thing the counts point at, and
@@ -30,7 +30,7 @@ the Equip Policy's own arithmetic (`Equip.gain`, `Equip.armourAbsorbed`) on the 
 | A glyph in the name ("leather armor of thorns"), so `Equip.gear` takes it for something it cannot rate | 21 |
 | Would be swapped by the rule as written | 0 |
 
-- `TestItem.java:585` is not the cause. `armour_pick` is `WORN` in every shipped Playbook, so `heaviest` never runs.
+- The skip in `TestItem.heaviest` is not the cause. `armour_pick` is `WORN` in every shipped Playbook, so `heaviest` never runs.
 - Curse risk is not the cause either. No spare was left unworn by the 0.353 curse weight alone; none is above the swap
   margin and unworn.
 - Timing is the cause behind the first row. The worn armour's mean level is 0.5 on depth 2, 1.1 on depth 4 and 1.6 on

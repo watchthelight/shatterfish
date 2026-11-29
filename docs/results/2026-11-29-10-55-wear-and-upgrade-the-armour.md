@@ -8,7 +8,7 @@ is harmless and almost never fires, and nothing of the play code is merged. The 
 
 The death audit of depths 6 to 8 ([what loses on depths 6 to 8](../ideas/2026-11-12-what-loses-on-depths-6-to-8.md))
 found 138 of 145 Runs past Goo arrive on depth 6 in cloth and 79 die with a heavier piece unworn. It guessed at a
-hidden-level skip in `TestItem.java:585`.
+hidden-level skip in `TestItem.heaviest`.
 
 ## Diagnosis (arrival snapshots of the audit's 240 Runs; 145 reach depth 6)
 
@@ -21,7 +21,7 @@ arithmetic on the pack and strength shown at arrival:
 | Strength two or more short (mail 14, scale 16, plate 18 against 11 or 12) | 23 |
 | A glyph in the name ("leather armor of thorns"), which `Equip.gear` could not rate | 21 |
 
-`TestItem.java:585` is not the cause: `armour_pick` is `WORN` in every shipped Playbook, so `heaviest` never runs. A
+That skip is not the cause: `armour_pick` is `WORN` in every shipped Playbook, so `heaviest` never runs. A
 curse risk alone left no spare unworn. The first row is a timing effect: the heavier piece is first seen on depth 2 to 5
 (12, 19, 14 and 26 of the 71), by when one or two scrolls are in the cloth, and story 10.47 prices the scrolls to come
 only while the worn armour shows level 0. The diagnosis reads arrival snapshots, which carry no true level or curse, so
