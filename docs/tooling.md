@@ -177,7 +177,8 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
 
 - **`merge-queue.sh <PR>[:<sprint key>] ...`** merges pull requests one at a time. Each waits for
   the PR's checks, takes a merge lock, merges `--no-ff` as `watchthelight` in the worktree
-  `.claude/worktrees/merge` (created if missing), and runs the local gate: `assemble`,
+  `.claude/worktrees/merge` (created if missing), waits at `gradle-gate.sh` for room on the
+  machine, and runs the local gate: `assemble`,
   `testClasses`, `:api:test :brain:test :overlay:test` and `mkdocs build --strict`. A failing
   test class is retried once alone, for at most three classes. The harness and rig tests are not
   repeated here; they ran in the PR's CI and run again on main. A merge makes **one push**:
@@ -189,7 +190,12 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
   under 72%. One waiter checks at a time, and the lock stays 180 seconds after the gate opens so
-  the new job shows up in the next check.
+  the new job shows up in the next check. The waiter that holds the lock touches it on every
+  check. A lock that nobody has touched for five minutes belongs to a waiter that died, and the
+  next waiter takes it. `SF_GATE_LOCK_POLL` (seconds, 15 by default) sets how often a waiter
+  tries for the lock; the merge queue uses 1, so a merge goes ahead of measurements and tests.
+  `sh tools/test-gradle-gate.sh` checks the refresh in about a minute, with its own state folder;
+  run it after any change to the gate. CI does not run it.
 - **`throttle.ps1`** keeps every `java.exe` at Idle priority on all logical cores, so the desktop
   stays usable while the rig runs.
 - **`watchdog.ps1`** stops every `java.exe` and logs to `$SF_STATE/watchdog.log` when there are
@@ -203,3 +209,73 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   and `tengu` sets. Means and medians are not pooled; read them in each slice's `direction.md`.
 
 Machine limits, and why each threshold has its number, are in the comments at the top of each script.
+
+## 10. Run JVM flags
+
+Every Run the rig plays is its own JVM (AD-6). A Run lasts about half a minute, and a JVM with no
+flags spends most of that compiling on every core and commits about 0.7 GB, so a parallel table
+competes with itself for CPU and memory. Every child that plays a Run (`Runner`, `Direction`
+and with it `Tune`, `PracticeRuns`) is started with the flags named once in `Runner.runJvmFlags()`:
+
+```
+-XX:+UseSerialGC -Xms32m -XX:TieredStopAtLevel=1
+```
+
+The serial collector and a 32 MB initial heap stop the JVM from sizing itself for a long-lived
+server; `TieredStopAtLevel=1` keeps the first compiler tier (C1) and drops the second, whose
+compile threads are where most of the CPU went. There is no `-Xmx`: a cap adds a way for a Run to
+fail, and the serial collector grows the heap only as a Run needs it. The Gradle tasks that only
+start children (`run`, `direction`, `practice`, `tune`) take `-XX:+UseSerialGC -Xms32m` themselves,
+so the parent stops committing memory it never touches. Test tasks are unchanged. A child that runs
+git or another tool gets no flags.
+
+The flags do not change play. `RunJvmFlagsTest` plays one short Run of a smoke tuple through the
+child entry point with and without the flags and compares the chains, which cover every record of
+a Run but the clock and the machine; it also checks that the direction and practice commands carry
+the flags. The measurements below hash the whole Run log with the header, `chain`, `prev` and
+`think_ms` set aside, and every variant of a Run gave the same hash.
+
+Measured on 2026-11-28 on the 24-core development host, one Run per row, with another measurement
+running on the host. Variant B is the serial collector alone, C adds `TieredStopAtLevel=1`, D adds
+`CICompilerCount=2` instead. Variants B, C and D were measured with `-Xmx1g`; the shipped flags
+leave it out, which a cap that the Runs never reached cannot have changed.
+
+First Run (ROGUE, seed 435840324419, salt 1003, 2120 log lines):
+
+| Flags | wall s | CPU s | peak private MB |
+|---|---|---|---|
+| none (before) | 33.7 | 86.7 | 771 |
+| `-XX:+UseSerialGC -Xms32m -Xmx1g` | 32.4 | 84.1 | 261 |
+| the same plus `-XX:TieredStopAtLevel=1` | 36.8 | 37.2 | 116 |
+| the same plus `-XX:CICompilerCount=2` | 32.4 | 62.1 | 186 |
+
+Four more Runs (A none, C `TieredStopAtLevel=1`, D `CICompilerCount=2`):
+
+| Class | Variant | wall s | CPU s | peak private MB | log lines |
+|---|---|---|---|---|---|
+| WARRIOR | A | 22.9 | 58.1 | 770 | 1995 |
+| WARRIOR | C | 27.5 | 27.1 | 113 | 1995 |
+| WARRIOR | D | 24.1 | 46.1 | 175 | 1995 |
+| MAGE | A | 23.9 | 66.3 | 772 | 1648 |
+| MAGE | C | 25.1 | 26.4 | 113 | 1648 |
+| MAGE | D | 22.5 | 45.3 | 176 | 1648 |
+| HUNTRESS | A | 23.8 | 69.7 | 783 | 2063 |
+| HUNTRESS | C | 25.2 | 26.3 | 116 | 2063 |
+| HUNTRESS | D | 22.9 | 45.8 | 171 | 2063 |
+| DUELIST | A | 27.6 | 68.3 | 772 | 1675 |
+| DUELIST | C | 31.2 | 32.1 | 113 | 1675 |
+| DUELIST | D | 28.5 | 53.5 | 177 | 1675 |
+
+C used less than half the CPU of A on every Run and took 5 to 20 percent longer on the wall clock
+(the first Run, 9 percent). C was chosen because, by the rule set before the second table was
+read, its CPU seconds were below A's on every Run and its wall time never more than 30 percent
+above A's. The tables cannot show: five Runs on one host, taken while another measurement was
+running; one Brain; whether the extra wall time matters when 4 Runs share the CPU (with every core
+busy the saved CPU should win, but that was not measured); or a Run that lives much longer than
+half a minute, where the second compiler tier may pay for itself.
+
+To repeat the comparison, play one Run through `RunOne` by hand (the command in
+`RunJvmFlagsTest.child` is a complete one), once per flag set, each in its own empty folder. Time
+it, read its CPU seconds and peak private bytes from the process (`TotalProcessorTime` and
+`PrivateMemorySize64`, sampled while it runs), and compare the logs with the header, `chain`,
+`prev` and `think_ms` set aside: they must be equal before any number means anything.
