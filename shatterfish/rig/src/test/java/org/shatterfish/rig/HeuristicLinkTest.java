@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * odds, budget or ordering choice is declared in code with {@link Heuristic}, found here by
  * reflection over the {@code brain} classes, and its slug must be a Rule row of
  * {@code docs/brain-rules.md}, a measured-heuristic row on the same page, or the visible
- * {@code unlinked} allowlist below, whose count may fall and may not rise. The table on the index
+ * {@code unlinked} allowlist below, which may only hold names of the frozen set (the product owner admits a name). The table on the index
  * page is rendered by {@link HeuristicIndex} and compared with the page.
  */
 class HeuristicLinkTest {
@@ -70,8 +70,47 @@ class HeuristicLinkTest {
             Map.entry("Traps.ENGAGED", "how near an enemy must be to skip a search is a tuned value (issue #184) (#315)"),
             Map.entry("Traps.REACH", "how far a hidden trap lies from a shown one is an assumption; the burned room's clustering is a fill rule that sets no distance (#315)"));
 
-    /** The most heuristics that may be unlinked. Lower it when one is linked; raising it is a decision for the product owner. */
-    static final int UNLINKED_CEILING = 31;
+    /**
+     * The heuristics that may be unlinked, frozen on 2026-11-29 (issue #489) at the thirty-one that were unlinked on
+     * that day. It is typed on purpose and it is not derived from {@code UNLINKED} or from the code: a set that is read
+     * from the thing it holds down passes for anything that thing does. Only the product owner decides that a heuristic
+     * may join it, because an unlinked heuristic is a value that nothing in the Codex, the Rules or a measurement
+     * accounts for. Linking a heuristic deletes its own line from {@code UNLINKED} and touches nothing here, so two
+     * stories that link different heuristics edit different lines and merge. The set only shrinks by hand, when the
+     * owner decides a name will never be unlinked again; one line per name, sorted.
+     */
+    static final Set<String> FROZEN_UNLINKED = Set.of(
+            "Brain.AVOID_RADIUS",
+            "Brain.AVOID_WAITS",
+            "Descend.ALLOWANCE",
+            "Descend.PER_DROP",
+            "Douse.FLEE",
+            "Eat.WATER_REACH",
+            "Explore.FRUGAL_SEARCHES",
+            "Explore.SEARCHES",
+            "Explore.STUCK",
+            "Fight.CHASE_WAITS",
+            "Fight.FLIGHTS",
+            "Fight.HOLDS",
+            "Fight.MARGIN_PER_MILLE",
+            "Fight.RECALL_WAITS",
+            "Heal.HORIZON",
+            "Heal.REDRINK_SHARE_PER_MILLE",
+            "Larder.FRUGAL",
+            "Memory.BOUNCES",
+            "Memory.BOUNCE_WAITS",
+            "Memory.FLEETING_WAITS",
+            "OnePly.DEATH_PER_MILLE",
+            "OnePly.ENGAGE",
+            "OnePly.ENUMERATED",
+            "Playbook.Goo.drinkPerMille",
+            "Playbook.Identify.inventoryOddsPerMille",
+            "Plunge.FIT_PERCENT",
+            "Plunge.STARVING_PERCENT",
+            "Ranged.REACH",
+            "SafeTest.GAS_TURNS",
+            "Traps.ENGAGED",
+            "Traps.REACH");
 
     /**
      * Numeric constants of the brain classes that are not heuristics, with the reason. A constant
@@ -168,13 +207,21 @@ Map.entry("Threats.BOMB_RADIUS", "the blast radius of Tengu's smoke bomb (Tengu.
     }
 
     @Test
-    @DisplayName("the unlinked allowlist is exactly the unlinked heuristics, and its count does not rise")
+    @DisplayName("the unlinked allowlist is exactly the unlinked heuristics, and every one of them is in the frozen set")
     void unlinked_count_does_not_rise() {
         Set<String> unlinked = HeuristicIndex.annotated().stream().filter(found -> found.slug().equals(Heuristic.UNLINKED))
                 .map(HeuristicIndex.Found::constant).collect(Collectors.toCollection(TreeSet::new));
         assertEquals(new TreeSet<>(UNLINKED.keySet()), unlinked, "the unlinked allowlist and the unlinked annotations agree");
-        assertTrue(unlinked.size() <= UNLINKED_CEILING, "the unlinked count rose to " + unlinked.size() + " from " + UNLINKED_CEILING);
-        assertEquals(UNLINKED_CEILING, unlinked.size(), "lower UNLINKED_CEILING when a heuristic is linked");
+        assertEquals(Set.of(), notFrozen(unlinked, FROZEN_UNLINKED),
+                "an unlinked heuristic that the frozen set does not hold: link it to a Rule, or ask the product owner to add it to FROZEN_UNLINKED");
+        // The check bites: a name that is not in the frozen set is refused, and one that is, is not.
+        assertEquals(Set.of("Fight.PLANTED"), notFrozen(Set.of("Fight.PLANTED", "Fight.HOLDS"), FROZEN_UNLINKED));
+    }
+
+    static Set<String> notFrozen(Set<String> unlinked, Set<String> frozen) {
+        Set<String> out = new TreeSet<>(unlinked);
+        out.removeAll(frozen);
+        return out;
     }
 
     @Test

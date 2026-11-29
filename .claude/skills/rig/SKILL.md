@@ -70,7 +70,10 @@ Details are in `docs/methodology.md`, "The direction check".
 5. **Publish** when asked or when the run used a standard seed set: write
    `docs/results/<YYYY-MM-DD>-<short sha>.md` in the format described in
    `docs/results/index.md`, attach the `runs.jsonl` path, and add the file to the current branch
-   so it lands in the same PR as the brain change. Never publish an oracle run.
+   so it lands in the same PR as the brain change. The page is the whole change to the docs: do
+   not add it to the nav in `mkdocs.yml` and do not add a row to `docs/results/index.md`, because
+   the site build lists every dated page the index's table does not link, from the folder
+   (`docs/hooks/built_registers.py`, issue #489). Never publish an oracle run.
 
 ## Rules
 

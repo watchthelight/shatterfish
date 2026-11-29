@@ -284,6 +284,13 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
 
 Machine limits, and why each threshold has its number, are in the comments at the top of each script.
 
+Registers that two stories used to edit on one line (counts, name lists, nav entries) are built
+when the site is built or computed by a test, so the merge queue has no line to reconcile between
+two pull requests. `docs/hooks/built_registers.py` fills the heuristics counts, the Rules index
+Rows column and the list of Results pages; `docs/README.md`, "Built registers", has the table of
+what is a mirror and what is a guard. The hook is registered in `mkdocs.yml` and held by
+`BuiltRegistersTest`.
+
 ## 10. Run JVM flags
 
 Every Run the rig plays is its own JVM (AD-6). A Run lasts about half a minute, and a JVM with no

@@ -33,14 +33,18 @@ class DateGateReportTest {
     }
 
     @Test
-    @DisplayName("the page opens with the finding, and the site's navigation and the results index name it")
+    @DisplayName("the page opens with the finding, the results index names it, and the site covers it as a dated page")
     void the_finding_comes_first_and_the_page_is_linked() throws IOException {
         String committed = Files.readString(ROOT.resolve(DateGateReport.PAGE), StandardCharsets.UTF_8);
         assertTrue(committed.indexOf("## The finding") < committed.indexOf("## The release table"));
         assertTrue(committed.contains("### The five to read first"));
         String name = DateGateReport.PAGE.substring(DateGateReport.PAGE.lastIndexOf('/') + 1);
-        List<String> nav = Files.readAllLines(ROOT.resolve("mkdocs.yml"), StandardCharsets.UTF_8);
-        assertTrue(nav.stream().anyMatch(l -> l.contains(name)), "mkdocs.yml lists " + name);
+        // A dated Results page has no navigation line of its own since #489: mkdocs.yml keeps
+        // results/2*.md out of the navigation, and the results index links or lists every one.
+        assertTrue(name.matches("2\\d{3}-\\d{2}-\\d{2}-.+\\.md"), name + " is a dated Results page");
+        List<String> site = Files.readAllLines(ROOT.resolve("mkdocs.yml"), StandardCharsets.UTF_8);
+        assertTrue(site.stream().anyMatch(l -> l.strip().equals("/results/2*.md")),
+                "mkdocs.yml keeps dated Results pages out of the navigation by pattern");
         assertTrue(Files.readString(ROOT.resolve("docs/results/index.md"), StandardCharsets.UTF_8).contains(name),
                 "docs/results/index.md lists " + name);
     }

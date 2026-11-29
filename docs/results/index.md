@@ -104,3 +104,12 @@ standing Registration `H-0001-nightly-smoke`, with every night's status in its t
 The rig's own result files, in the shape described above, begin with the random-agent baseline in
 E3. The audit above is a findings page rather than a rig run: it has no seed set and no sequential
 test, because there is no Brain to compare yet.
+
+## Pages added since
+
+Every dated page in this folder that the table above does not link is listed here, newest first, and the list is built
+from the folder when the site is built (issue #489). A story that publishes a Results page adds the file and nothing in
+this page or in `mkdocs.yml`, so two stories that each publish one do not edit a common line. A page that deserves a
+sentence on what it measures can be given a row in the table above, and it then leaves this list.
+
+<!-- results-list -->

@@ -32,7 +32,7 @@ class PolicyArbitrationTest {
         RunLog.Decision decision = decided.decision();
         assertEquals("answer-prompt", decision.policy());
         assertTrue(decision.goal().contains("prompt"), decision.goal());
-        assertEquals(List.of("answer-prompt", "talents", "escape", "drink", "heal", "douse", "zap", "lunge", "pack", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "tengu", "descend", "explore", "plunge", "fallback"), brain().policies());
+        // The order of all the Policies is PolicyOrderTest's, held there one line per Policy (issue #489).
     }
 
     @Test
@@ -79,7 +79,8 @@ class PolicyArbitrationTest {
     @Test
     @DisplayName("the configuration names the Policies and the memory's version")
     void the_configuration() {
-        assertEquals("policies=answer-prompt,talents,escape,drink,heal,douse,zap,lunge,pack,shoot,ranged,fight,eat,test-item,pick-up,open-chest,equip,tengu,descend,explore,plunge,fallback;memory=" + Memory.VERSION + ";weights=" + Screens.WEIGHTS.canonical()
+        // Which Policies there are, and in what order, is PolicyOrderTest's; this test holds only the shape of the string (issue #489).
+        assertEquals("policies=" + String.join(",", Brain.policyNames()) + ";memory=" + Memory.VERSION + ";weights=" + Screens.WEIGHTS.canonical()
                 + ";playbook=" + org.shatterfish.api.Playbook.reference("shatterfish").canonical(),
                 Brain.configuration(Screens.WEIGHTS));
     }

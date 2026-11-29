@@ -264,13 +264,12 @@ final class HeuristicIndex {
         return rows;
     }
 
+    /** Where the counts line is built from the table's rows, when the site is built. */
+    static final String SUMMARY_MARKER = "<!-- heuristics-summary -->";
+
     /** The block the page should carry between its markers, for these heuristics. */
     static String render(List<Found> found, Map<String, String> rules, Map<String, Measured> measured,
                          Map<String, LoreClaim> lore) {
-        int ruleLinked = 0;
-        int measuredLinked = 0;
-        int loreLinked = 0;
-        int unlinked = 0;
         StringBuilder table = new StringBuilder();
         table.append("| Constant | Slug | Linked to | Tier | Policies |\n|---|---|---|---|---|\n");
         for (Found heuristic : found) {
@@ -280,26 +279,23 @@ final class HeuristicIndex {
                 String reason = HeuristicLinkTest.UNLINKED.get(heuristic.constant());
                 linked = "unlinked" + (reason == null ? "" : ": " + reason);
                 tier = "-";
-                unlinked++;
             } else if (rules.containsKey(heuristic.slug())) {
                 linked = "Rule [`" + heuristic.slug() + "`](#" + heuristic.slug() + ")";
                 tier = rules.get(heuristic.slug());
-                ruleLinked++;
             } else if (lore.containsKey(heuristic.slug())) {
                 linked = "Lore `" + heuristic.slug() + "`";
                 tier = lore.get(heuristic.slug()).tier();
-                loreLinked++;
             } else {
                 Measured row = measured.get(heuristic.slug());
                 linked = "[`" + heuristic.slug() + "`](" + (row == null ? "" : row.evidence()) + ")";
                 tier = row == null ? "?" : row.tier();
-                measuredLinked++;
             }
             table.append("| `").append(heuristic.constant()).append("` | `").append(heuristic.slug()).append("` | ")
                     .append(linked).append(" | ").append(tier).append(" | `").append(heuristic.policy()).append("` |\n");
         }
-        return "Heuristics found: " + found.size() + ". Linked to a Rule: " + ruleLinked + ". Linked to a Lore claim: " + loreLinked + ". Linked to a measurement (Tier 3 unless the row says 2): "
-                + measuredLinked + ". Unlinked: " + unlinked + ".\n\n" + table;
+        // The counts are built from these rows when the site is built (docs/hooks/built_registers.py, issue #489), so the
+        // page holds no number that two stories would both change.
+        return SUMMARY_MARKER + "\n\n" + table;
     }
 
     /** The block now on the page between the markers, or empty if the markers are missing. */

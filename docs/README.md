@@ -37,5 +37,30 @@ Pages (`.github/workflows/docs.yml`). A warning is a failure.
    `docs/ideas/`, one new file each (`<yyyy-mm-dd>-<slug>.md`) with a rationale.
 4. Generated files are never hand-edited.
 5. `docs/UPSTREAM.md` is updated in the same PR as any hook (`touches-upstream`).
+6. A register that only repeats what the code or a folder says is built when the site is
+   built, never typed (below). A list that two pull requests would both edit is a merge that
+   passes in git and fails in CI.
+
+**Built registers**
+
+A *mirror* only repeats what the code or a folder already says. It is computed or built, and no
+typed copy exists. A *guard* pins a decision or holds a number down on purpose; it stays typed in
+exactly one place with its reason beside it. Never turn a guard into a mirror: a test that
+compares the Brain's order with the Brain's order checks nothing.
+
+| Register | Kind | Where it is built, or where its one typed copy lives |
+|---|---|---|
+| Ideas list, `docs/ideas/index.md` | mirror | `docs/hooks/ideas_index.py`, from the folder; `IdeasIndexTest` |
+| Dated Results pages not in the table of `docs/results/index.md` | mirror | `docs/hooks/built_registers.py`, from the folder; the pages are left out of the nav; `BuiltRegistersTest` |
+| Heuristics counts line of `docs/brain-rules.md` | mirror | `docs/hooks/built_registers.py`, from the rows of the generated table, which `HeuristicLinkTest` holds against the code |
+| Rows column of `docs/rules/index.md` | mirror | `docs/hooks/built_registers.py`, from the page each entry links; `RulesIndexCountTest` holds that the cell is the placeholder |
+| Policy names and fight reasons in `ShatterfishRunTest` | mirror | `Brain.policyNames()` and the string literals of `Fight.java`, read by the test |
+| Policy order | guard | `PolicyOrderTest`, one line per Policy, so a new Policy adds one line |
+| The unlinked allowlist and its ceiling | guard | `HeuristicLinkTest.UNLINKED` and `UNLINKED_CEILING` (a ceiling, not an exact count: a story that links a heuristic deletes its own entry) |
+
+A new mirror gets a marker or a placeholder and a hook, and a test that holds that nobody types the
+number back. Do not use a `merge=union` attribute for a register: it is read from the tree doing the
+merge, so it does not apply when `main` is merged into a branch that lacks the line; it keeps both
+sides of two edits to one line and shows no conflict; and it does not keep an order.
 
 <!-- --8<-- [end:body] -->
