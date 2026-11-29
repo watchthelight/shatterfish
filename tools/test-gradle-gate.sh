@@ -57,10 +57,16 @@ kill $G 2>/dev/null; G=
 FAILS=0
 bad() { echo "FAIL: $1"; FAILS=$((FAILS+1)); }
 now() { date +%s; }
+# probe DIR FIRST LATER: the wrapper probe of a case, written before the gate starts so no timing of the test matters.
+# The gate's first call (the baseline at the admit) gets FIRST, every later call gets the current content of DIR/later.
+probe() {
+  mkdir -p "$1"; printf '%s\n' "$2" > "$1/first"; printf '%s\n' "$3" > "$1/later"
+  printf '%s\n' "if [ ! -e '$1/asked' ]; then : > '$1/asked'; cat '$1/first'; else cat '$1/later'; fi" > "$1/probe.sh"
+}
 # admit DIR: start a gate on its own state folder, wait until it has opened and exited, with the hold running behind it
 admit() {
   mkdir -p "$1"; echo 2 > "$1/gw.cap"
-  SF_STATE=$1 SF_GATE_STATE_CMD='echo 0 1 64 50' SF_GATE_WRAPPERS_CMD="cat $1/wrappers" \
+  SF_STATE=$1 SF_GATE_STATE_CMD='echo 0 1 64 50' SF_GATE_WRAPPERS_CMD="sh $1/probe.sh" \
     SF_GATE_HOLD_MIN=2 SF_GATE_HOLD_MAX=10 SF_GATE_HOLD_POLL=1 sh "$GATE" > "$1/out" 2>&1 &
   A=$!; n=0
   while kill -0 $A 2>/dev/null && [ $n -lt 25 ]; do sleep 1; n=$((n+1)); done
@@ -79,39 +85,39 @@ gone_by() {
 # held_at DIR SECOND: sleep until SECOND after the admit, then succeed when the lock is still there
 held_at() { while [ "$(since)" -lt "$2" ]; do sleep 1; done; [ -d "$1/gw.lock" ]; }
 
-D=$T/c1; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"
+D=$T/c1; probe "$D" ok ok; admit "$D"
 r=$(gone_by "$D" 5)
 if [ "$r" = held ]; then bad "no wrapper after the admit: the lock was still held 5 s later (minimum 2 s, maximum 10 s)"
 else echo "PASS: no wrapper after the admit: the lock was released after $r s"; fi
 
-D=$T/c2; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"; echo "ok 111" > "$D/wrappers"
+D=$T/c2; probe "$D" ok "ok 111"; admit "$D"
 if held_at "$D" 6; then echo "PASS: a wrapper born after the admit and still alive: the lock is held past the minimum"
 else bad "a wrapper born after the admit is alive, but the lock was released before the maximum"; fi
 r=$(gone_by "$D" 14)
 if [ "$r" = held ]; then bad "a live wrapper held the lock past the maximum (10 s)"
 else echo "PASS: a live wrapper held the lock to the maximum, gone after $r s"; fi
 
-D=$T/c3; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"; echo "ok 111" > "$D/wrappers"
-sleep 4; echo ok > "$D/wrappers"
+D=$T/c3; probe "$D" ok "ok 111"; admit "$D"
+sleep 4; echo ok > "$D/later"
 r=$(gone_by "$D" 8)
 if [ "$r" = held ]; then bad "the wrapper born after the admit ended at 4 s, but the lock was still held at 8 s"
 else echo "PASS: the wrapper ended at 4 s and the lock was released after $r s"; fi
 
-D=$T/c4; mkdir -p "$D"; : > "$D/wrappers"; admit "$D"
+D=$T/c4; probe "$D" "" ""; admit "$D"
 if held_at "$D" 6; then echo "PASS: the wrapper probe printed nothing: the lock is held past the minimum"
 else bad "the wrapper probe printed nothing, yet the lock was released before the maximum"; fi
 r=$(gone_by "$D" 14)
 if [ "$r" = held ]; then bad "the lock was held past the maximum (10 s) when the probe printed nothing"
 else echo "PASS: the wrapper probe printed nothing: the lock went at the maximum, after $r s"; fi
 
-D=$T/c4b; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"; : > "$D/wrappers"
+D=$T/c4b; probe "$D" ok ""; admit "$D"
 if held_at "$D" 6; then echo "PASS: the probe was readable at the admit and then printed nothing: the lock is held past the minimum"
 else bad "the probe went silent after the admit, yet the lock was released before the maximum"; fi
 r=$(gone_by "$D" 14)
 if [ "$r" = held ]; then bad "the lock was held past the maximum (10 s) when the probe went silent"
 else echo "PASS: the probe went silent after the admit: the lock went at the maximum, after $r s"; fi
 
-D=$T/c5;mkdir -p "$D"; echo "ok 999" > "$D/wrappers"; admit "$D"
+D=$T/c5; probe "$D" "ok 999" "ok 999"; admit "$D"
 r=$(gone_by "$D" 5)
 if [ "$r" = held ]; then bad "a wrapper alive before the admit held the lock (it is not ours)"
 else echo "PASS: a wrapper alive before the admit does not hold the lock, released after $r s"; fi
