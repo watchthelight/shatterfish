@@ -181,11 +181,11 @@ class BoltShooterTest {
         Observation stairs = screen(5,
                 "###########",
                 "#.........#",
-                "#..H....r.#",
+                "#..U....r.#",
                 "#.........#",
                 "###########");
         Brain.Decided decided = decide(DM_KNOWLEDGE, stairs);
-        assertEquals(new Action.Descend(), decided.action(), decided.decision().toString());
+        assertEquals(new Action.Ascend(), decided.action(), decided.decision().toString());
     }
 
     @Test

@@ -550,9 +550,12 @@ final class Fight implements Policy {
         if (shooters.isEmpty()) {
             return null;
         }
-        boolean onStairs = retreat != null && !(retreat.action() instanceof Action.Step);
+        // The hero stands on the stairs it retreats by: they break contact and cost no bolt, so nothing beats them.
+        if (retreat != null && !(retreat.action() instanceof Action.Step)) {
+            return null;
+        }
         if (!adjacent.isEmpty()) {
-            if (onStairs || !shooters.containsAll(adjacent)) {
+            if (!shooters.containsAll(adjacent)) {
                 return null;
             }
             List<RunLog.Choice> ranked = new ArrayList<>();
