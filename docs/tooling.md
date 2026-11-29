@@ -186,6 +186,14 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   as "Bookkeeping after #N", and one `git push` carries both commits, so main starts one build.
   After the push, `--phase github --close` waits for GitHub to mark the PR merged (up to five
   minutes) and checks or closes its issues.
+  When `sprint-status.yaml` is the only conflicted file of a merge, the queue merges it by key
+  with `tools/merge-sprint-status.py` and prints `SPRINT-STATUS-BY-KEY<N>`. Git merges that file
+  by line, and the rows of neighbouring stories are neighbouring lines, so the second story of a
+  train used to conflict with the bookkeeping of the first and cost a push and a CI round for a
+  change to no code. The helper refuses a key that both sides changed and a branch that edited a
+  comment line; the merge then stops with `MERGE-CONFLICT<N>` as before. Its test is
+  `python tools/merge-sprint-status.py --self-test`, which also checks that git's own line merge
+  cannot do the planted cases; CI does not run it.
 - **`gradle-gate.sh`** blocks until a new Gradle job is welcome: fewer Gradle wrapper JVMs than
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
