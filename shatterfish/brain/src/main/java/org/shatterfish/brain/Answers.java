@@ -29,8 +29,9 @@ import java.util.Map;
  *       is the only answer that closes it), else the lowest answer, else dismiss.</li>
  *   <li><b>subclass</b>: the subclass {@link #SUBCLASSES} names for the hero's class, then "yes"
  *       to the game's are-you-sure.</li>
- *   <li><b>shop</b>: leave. The Brain has no model of prices, the shopkeeper's first option is to
- *       sell, which opens the bag, and the buy window's only button spends gold.</li>
+ *   <li><b>shop</b>: leave, except a trade window the shop Policy opened for an item it wants (story 10.53,
+ *       {@link Shop#opened}), where the buy button is pressed. The shopkeeper's own window, whose first option
+ *       is to sell and opens the bag, is always left.</li>
  *   <li><b>upgrade</b>: upgrade, when the window is the one the read onto an item opened; the window
  *       the game chains after it, while more upgrade items are held, is confirmed when its item is the
  *       worn armour, where every upgrade goes (story 4.13), and is a Brain error otherwise.</li>
@@ -101,11 +102,19 @@ final class Answers {
     /** Every way of closing {@code observation}'s Prompt the screen offers, best first. */
     static List<RunLog.Choice> ranked(Observation observation, Memory memory, List<Action> offered,
                                       Codex.Knowledge knowledge) {
+        return ranked(observation, memory, offered, knowledge,
+                new Shop(knowledge, org.shatterfish.api.Tunables.Vector.REFERENCE));
+    }
+
+    /** {@link #ranked(Observation, Memory, List, Codex.Knowledge)} with the shop Policy that says which trade window is the Brain's own (story 10.53). */
+    static List<RunLog.Choice> ranked(Observation observation, Memory memory, List<Action> offered,
+                                      Codex.Knowledge knowledge, Shop shop) {
         PromptKind kind = observation.prompt().kind();
         List<RunLog.Choice> ranked = switch (rule(kind)) {
             case GENERAL -> general(observation, memory, offered);
             case SUBCLASS -> subclass(observation, offered);
-            case SHOP, SPELL -> leave(observation, offered);
+            case SHOP -> shop(observation, memory, offered, shop);
+            case SPELL -> leave(observation, offered);
             case UPGRADE -> upgrade(observation, memory, offered);
             case GUESS -> guess(observation, offered, knowledge);
         };
@@ -227,6 +236,23 @@ final class Answers {
             PromptKind.SHOP, "shop", PromptKind.GUESS, "guess", PromptKind.SPELL, "spell");
 
     /** Leave the window by the back key, which is all these Prompts need (ValidActions.CLOSED_BY_BACK). */
+    static List<RunLog.Choice> shop(Observation observation, Memory memory, List<Action> offered, Shop shop) {
+        List<RunLog.Choice> ranked = new ArrayList<>();
+        String buying = shop.opened(observation, memory);
+        if (buying != null) {
+            List<String> labels = observation.prompt().options();
+            for (Action action : offered) {
+                if (action instanceof Action.AnswerPrompt answer && label(labels, answer).startsWith(Shop.BUY)) {
+                    ranked.add(new RunLog.Choice(answer, Policies.CERTAIN, "buy: " + buying));
+                }
+            }
+        }
+        for (RunLog.Choice leave : leave(observation, offered)) {
+            ranked.add(new RunLog.Choice(leave.action(), ranked.isEmpty() ? Policies.CERTAIN : 0, leave.why()));
+        }
+        return ranked;
+    }
+
     static List<RunLog.Choice> leave(Observation observation, List<Action> offered) {
         List<RunLog.Choice> ranked = new ArrayList<>();
         for (Action action : offered) {

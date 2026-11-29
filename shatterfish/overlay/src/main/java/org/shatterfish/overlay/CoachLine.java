@@ -58,6 +58,7 @@ final class CoachLine {
             new Template("answer-prompt", "upgrade", "to upgrade the best gear", "upgrade-window"),
             new Template("answer-prompt", "guess", "the likeliest kind", "guess-window"),
             new Template("answer-prompt", "leave", "to leave the window", "shun-no-time-windows"),
+            new Template("answer-prompt", "buy", "to buy what it needs", "shop-stock"),
             new Template("escape", "escape", "to get out of the fire or gas", "leave-cloud"),
             new Template("escape", "finish", "to finish an enemy first", "leave-cloud"),
             new Template("heal", "heal", "hurt, with enemies near", "heal-threshold"),
@@ -97,6 +98,7 @@ final class CoachLine {
             new Template("test-item", "test", "worst case survivable", "safe-test-worst-cases"),
             new Template("pick-up", "item", "an item worth taking", "pickup-equip-weights"),
             new Template("pick-up", "take", "an item worth taking", "pickup-equip-weights"),
+            new Template("shop", "buy", "to buy what it needs", "shop-stock"),
             new Template("open-chest", "open", "a chest to open", "chest-open-key"),
             new Template("open-chest", "chest", "a chest to open", "chest-open-key"),
             new Template("equip", "wear", "better gear to wear", "pickup-equip-weights"),
@@ -195,7 +197,7 @@ final class CoachLine {
             case "one-ply", "fight" -> fightKey(policy, head, detail);
             case "eat" -> detail.equals("water") ? "eat/water" : "eat";
             case "test-item" -> head.equals("test") ? testKey(why) : head;
-            case "pick-up", "open-chest", "equip" -> head;
+            case "pick-up", "shop", "open-chest", "equip" -> head;
             case "descend" -> descendKey(head, detail);
             case "explore" -> exploreKey(head);
             case "tengu" -> detail.split("\\s+", 2)[0];

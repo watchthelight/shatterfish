@@ -88,6 +88,10 @@ class TunableRegistryTest {
         // Issue #412: the reaches and floors of the missile, dew and tall-grass levers; each new, so its default is its first value, except ranged.fetch_steps, which story 10.49 turned on at 2.
         BEFORE.put("pickup.missile_reach", 0L);
         BEFORE.put("pickup.dew_skin_below", 0L);
+        // Story 10.53: the shop levers; each new, so its default is its first value.
+        BEFORE.put("shop.food_below", 600L);
+        BEFORE.put("shop.healing_held", 1L);
+        BEFORE.put("shop.armour", 1L);
         BEFORE.put("ranged.fetch_steps", 2L);
         BEFORE.put("ranged.min_damage_per_mille", 0L);
         BEFORE.put("descend.trample_reach", 0L);

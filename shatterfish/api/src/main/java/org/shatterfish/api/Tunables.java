@@ -178,6 +178,12 @@ public final class Tunables {
             "most steps walked, on a calm screen, to a missile the hero threw: 0 leaves them where they fell");
     public static final Tunable PICKUP_DEW_SKIN_BELOW = policy("pickup.dew_skin_below", "Pickup.DEW_SKIN_BELOW", 0, 0, 20, 4,
             "a dewdrop is taken at full health while the waterskin shows less than this of its 20: 0 refuses it as before");
+    public static final Tunable SHOP_FOOD_BELOW = policy("shop.food_below", "Shop.FOOD_BELOW", 600, 0, 1500, 150,
+            "turns of food carried under which the hero buys food at a shop: 0 buys none");
+    public static final Tunable SHOP_HEALING_HELD = policy("shop.healing_held", "Shop.HEALING_HELD", 1, 0, 3, 1,
+            "potions of healing held, shown by name, under which the hero buys one at a shop: 0 buys none");
+    public static final Tunable SHOP_ARMOUR = policy("shop.armour", "Shop.ARMOUR", 1, 0, 1, 1,
+            "1 buys a suit of armour that beats the worn one at the hero's strength, 0 does not");
     public static final Tunable RANGED_FETCH_STEPS = policy("ranged.fetch_steps", "Ranged.FETCH_STEPS", 2, 0, 4, 1,
             "most steps walked in a fight, no enemy beside the hero, to a missile it threw: 0 never leaves a fight for one");
     public static final Tunable RANGED_MIN_DAMAGE = policy("ranged.min_damage_per_mille", "Ranged.MIN_DAMAGE_PER_MILLE", 0, 0, 6000, 250,
@@ -239,6 +245,9 @@ public final class Tunables {
                 TEST_UPGRADE_FIRST,
                 PICKUP_MISSILE_REACH,
                 PICKUP_DEW_SKIN_BELOW,
+                SHOP_FOOD_BELOW,
+                SHOP_HEALING_HELD,
+                SHOP_ARMOUR,
                 RANGED_FETCH_STEPS,
                 RANGED_MIN_DAMAGE,
                 DESCEND_TRAMPLE_REACH,

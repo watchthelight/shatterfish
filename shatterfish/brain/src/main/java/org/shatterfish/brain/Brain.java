@@ -73,7 +73,7 @@ public final class Brain {
     /** The Policies, highest priority first, fighting by {@code knowledge} and scoring by {@code evaluation}. */
     private static List<Policy> policies(Codex.Knowledge knowledge, Evaluation evaluation, Model model, Playbook playbook,
                                          org.shatterfish.api.SearchPlan plan, long seed, java.util.function.Supplier<org.shatterfish.api.Lookahead> lent) {
-        List<Policy> policies = new ArrayList<>(List.of(Policies.answerPrompt(knowledge), new Escape(knowledge, playbook), new Heal(knowledge, playbook.bosses().goo(), playbook.bosses().tengu(), playbook.tunables()), new Douse(knowledge), new Zap(knowledge, playbook), new Pack(knowledge, playbook.tunables()),
+        List<Policy> policies = new ArrayList<>(List.of(Policies.answerPrompt(knowledge, playbook.tunables()), new Escape(knowledge, playbook), new Heal(knowledge, playbook.bosses().goo(), playbook.bosses().tengu(), playbook.tunables()), new Douse(knowledge), new Zap(knowledge, playbook), new Pack(knowledge, playbook.tunables()),
                 new Shoot(knowledge, playbook.tunables()), new Ranged(knowledge, playbook.tunables())));
         if (model == Model.ONE_PLY) {
             policies.add(new OnePly(knowledge, playbook.bosses().goo(), playbook.tunables()));
@@ -82,7 +82,7 @@ public final class Brain {
             policies.add(new FightSearch(knowledge, evaluation.weights(), playbook, plan, seed, lent));
         }
         policies.addAll(List.of(new Fight(knowledge, playbook.bosses().goo(), playbook.bosses().tengu(), playbook.tunables()), new Eat(knowledge),
-                new TestItem(knowledge, playbook), new Pickup(evaluation, knowledge, playbook.tunables()),
+                new TestItem(knowledge, playbook), new Pickup(evaluation, knowledge, playbook.tunables()), new Shop(knowledge, playbook.tunables()),
                 new Chests(evaluation, knowledge, playbook.tunables()),
                 new Equip(evaluation, knowledge), new Tengu(knowledge, playbook.bosses().tengu()),
                 new Descend(knowledge, playbook.bosses(), playbook.tunables()),
@@ -298,7 +298,7 @@ public final class Brain {
         if (model == Model.SEARCH) {
             names.add(FightSearch.NAME);
         }
-        names.addAll(List.of(Fight.NAME, Eat.NAME, TestItem.NAME, Pickup.NAME,
+        names.addAll(List.of(Fight.NAME, Eat.NAME, TestItem.NAME, Pickup.NAME, Shop.NAME,
                 Chests.NAME, Equip.NAME, Tengu.NAME, Descend.NAME, Explore.NAME, Plunge.NAME, Policies.FALLBACK));
         return List.copyOf(names);
     }
@@ -560,6 +560,10 @@ public final class Brain {
                 && Explore.chasm(observation, step.cell())).toList();
         offered = offered.stream().filter(action -> !(action instanceof Action.Step step
                 && Explore.chasm(observation, step.cell()))).toList();
+        // A Step onto stock for sale opens the trade window, and a talk with the shopkeeper the one that sells; only the shop
+        // Policy is offered them, to buy (story 10.53). The rest drew them at random and looped at the shopkeeper.
+        List<Action> stock = offered;
+        offered = Shop.withheld(observation, offered);
         // Back and forth between two cells for Memory.BOUNCES waits: the Step back is withheld from
         // every Policy for this wait, so two Policies that undo each other's Step stop (story 4.13); the fold
         // has blocked its cell for Memory.BOUNCE_WAITS waits too, so they do not start again (issue #174).
@@ -595,7 +599,8 @@ public final class Brain {
             // before, which a new Policy would have shifted).
             // The plunge Policy alone is offered the Steps onto a chasm: its jump is meant (issue #219).
             List<Action> pool = policy.name().equals(Plunge.NAME)
-                    ? java.util.stream.Stream.concat(offered.stream(), chasmSteps.stream()).toList() : offered;
+                    ? java.util.stream.Stream.concat(offered.stream(), chasmSteps.stream()).toList()
+                    : policy.name().equals(Shop.NAME) ? stock : offered;
             List<RunLog.Choice> ranked = policy.ranked(observation, memory, pool,
                     Stream.at(Stream.mix(seed ^ Stream.mix(policy.name().hashCode())), memory.waits()));
             for (RunLog.Choice choice : ranked) {

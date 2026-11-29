@@ -50,6 +50,12 @@ final class Policies {
      * offered under a Prompt (ValidActions), and the Brain does not look past this Policy for one.
      */
     static Policy answerPrompt(Codex.Knowledge knowledge) {
+        return answerPrompt(knowledge, org.shatterfish.api.Tunables.Vector.REFERENCE);
+    }
+
+    /** {@link #answerPrompt(Codex.Knowledge)} pressing a trade window's buy button when the shop Policy wants the item (story 10.53). */
+    static Policy answerPrompt(Codex.Knowledge knowledge, org.shatterfish.api.Tunables.Vector tunables) {
+        Shop shop = new Shop(knowledge, tunables);
         return new Policy() {
             @Override
             public String name() {
@@ -74,7 +80,7 @@ final class Policies {
             @Override
             public List<RunLog.Choice> ranked(Observation observation, Memory memory, List<Action> offered,
                                               Stream stream) {
-                return Answers.ranked(observation, memory, offered, knowledge);
+                return Answers.ranked(observation, memory, offered, knowledge, shop);
             }
         };
     }

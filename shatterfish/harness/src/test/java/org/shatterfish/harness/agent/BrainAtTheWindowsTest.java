@@ -5,6 +5,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
@@ -220,6 +223,72 @@ class BrainAtTheWindowsTest {
         }
         assertFalse(brain.actions.subList(opened, brain.actions.size()).contains(new Action.Interact(cell[0])),
                 "the talk is never handed over again: " + brain.actions);
+    }
+
+    /** The first free cell beside {@code from} that is not {@code not}: passable, empty, no heap on it. */
+    private static int freeBeside(int from, int not) {
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            int at = from + offset;
+            if (at != not && Dungeon.level.passable[at] && Actor.findChar(at) == null && Dungeon.level.heaps.get(at) == null) {
+                return at;
+            }
+        }
+        throw new AssertionError("no free cell beside " + from);
+    }
+
+    /** A shop corner: a small ration for sale on a cell beside the hero, a shopkeeper beside that, 500 gold, no food. */
+    private static Driven shopping(int[] price, Shopkeeper[] keeper, int[] stock) {
+        int[] screen = {0};
+        return new Driven(observation -> {
+            if (screen[0]++ > 0) {
+                return null;
+            }
+            Dungeon.hero.belongings.backpack.items.removeIf(item -> item instanceof Food);
+            Dungeon.gold = 500;
+            stock[0] = freeBeside(Dungeon.hero.pos, -1);
+            SmallRation ration = new SmallRation();
+            Heap heap = Dungeon.level.drop(ration, stock[0]);
+            heap.type = Heap.Type.FOR_SALE;
+            heap.seen = true;
+            price[0] = Shopkeeper.sellPrice(ration);
+            keeper[0] = new Shopkeeper();
+            keeper[0].pos = freeBeside(stock[0], Dungeon.hero.pos);
+            GameScene.add(keeper[0]);
+            return new Action.Search();
+        }, observation -> Dungeon.gold);
+    }
+
+    @Test
+    @DisplayName("a small ration for sale beside a hero with none and the gold: the Brain steps on it, buys, and the gold falls by its price (story 10.53)")
+    void the_brain_buys_a_ration_and_the_gold_falls_by_its_price() {
+        int[] price = {0};
+        int[] stock = {-1};
+        Shopkeeper[] keeper = new Shopkeeper[1];
+        Driven brain = shopping(price, keeper, stock);
+        RunOutcome outcome = new RunLoop().play(SEED, HeroClass.WARRIOR, SALT, brain, CAP);
+
+        assertTrue(outcome.cause() != RunOutcome.Cause.BRAIN_ERROR, outcome.toString());
+        assertTrue(price[0] > 0, "the ration has a price");
+        assertEquals(500 - price[0], Dungeon.gold, "one ration bought, and nothing else: " + brain.actions);
+        assertNotNull(Dungeon.hero.belongings.getItem(SmallRation.class), "and it is in the pack");
+        int opened = brain.opened(PromptKind.SHOP);
+        assertTrue(opened > 0, "the trade window opened");
+        assertEquals(new Action.AnswerPrompt(0), brain.actions.get(opened), "and its buy button was pressed");
+    }
+
+    @Test
+    @DisplayName("through the same shop the shopkeeper is never harmed, talked to or attacked")
+    void the_shopkeeper_is_never_harmed() {
+        int[] price = {0};
+        int[] stock = {-1};
+        Shopkeeper[] keeper = new Shopkeeper[1];
+        Driven brain = shopping(price, keeper, stock);
+        new RunLoop().play(SEED, HeroClass.WARRIOR, SALT, brain, CAP);
+
+        assertTrue(keeper[0].isAlive(), "the shopkeeper lives");
+        assertEquals(keeper[0].HT, keeper[0].HP, "unhurt");
+        assertFalse(brain.actions.contains(new Action.Interact(keeper[0].pos)), "never talked to: " + brain.actions);
+        assertFalse(brain.actions.contains(new Action.Attack(keeper[0].pos)), "never attacked: " + brain.actions);
     }
 
     @Test
