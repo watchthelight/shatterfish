@@ -236,8 +236,17 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
 - **`gradle-gate.sh`** blocks until a new Gradle job is welcome: fewer Gradle wrapper JVMs than
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
-  under 72%. One waiter checks at a time, and the lock stays 180 seconds after the gate opens so
-  the new job shows up in the next check. The waiter that holds the lock touches it on every
+  under 72%. One waiter checks at a time, and the lock stays up to 180 seconds after the gate
+  opens so the new job shows up in the next check. The gate lists the PIDs of the gradle-wrapper
+  JVMs alive when it opens and polls every 10 seconds; from 30 seconds on it lets go once no
+  wrapper born after the admit is alive, so a four-second test run no longer costs 180 seconds
+  of lock (11 such runs held it about 33 minutes on 2026-11-29, #507). A long job stays visible
+  and holds the lock to 180 seconds as before. A probe that prints nothing is no answer and
+  never releases early. A caller that starts its job more than 30 seconds after the gate
+  opened is released early; the next waiter still checks all four limits. `SF_GATE_HOLD_MIN`,
+  `SF_GATE_HOLD_MAX` and `SF_GATE_HOLD_POLL` (30, 180 and 10 seconds) set the times, and
+  `SF_GATE_STATE_CMD` and `SF_GATE_WRAPPERS_CMD` replace the two machine probes (the four
+  numbers; `ok` and the wrapper PIDs) for the test. The waiter that holds the lock touches it on every
   check. A lock that nobody has touched for five minutes belongs to a waiter that died, and the
   next waiter takes it. `SF_GATE_LOCK_POLL` (seconds, 15 by default) sets how often a waiter
   tries for the lock; the merge queue uses 1, so a merge goes ahead of measurements and tests.
@@ -247,8 +256,10 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   `sh tools/test-gradle-gate.sh` checks that refusal and the refresh in about a minute, with its
   own state folder; run it after any change to the gate. CI runs it in the same step as the
   sprint-status test. The Linux runner has no PowerShell, so the gate's machine check prints
-  nothing there and the gate never opens; the test gives it a cap of 0 for the same effect on
-  Windows. What CI checks is therefore the refusal and the lock refresh, not the limits.
+  nothing there and the gate never opens; the first two checks give it a cap of 0 for the same
+  effect on Windows. The early-release checks replace both probes through the two variables
+  above and run with short times (2, 10 and 1 seconds), about a minute more. What CI checks is
+  therefore the refusal, the lock refresh and the hold, not the real limits or PowerShell probes.
 - **`throttle.ps1`** keeps every `java.exe` at Idle priority on all logical cores, so the desktop
   stays usable while the rig runs.
 - **`watchdog.ps1`** stops every `java.exe` and logs to `$SF_STATE/watchdog.log` when there are
