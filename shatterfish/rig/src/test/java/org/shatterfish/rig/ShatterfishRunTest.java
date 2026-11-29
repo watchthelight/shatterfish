@@ -135,6 +135,8 @@ class ShatterfishRunTest {
                     assertTrue(why.matches("(attack|cornered): .+|(approach|chase) [1-9][0-9]*|chokepoint [0-2]|hold: chokepoint"
                             // Story 10.52: the step to a doorway and the hold in it (Fight.java:332, :471).
                             + "|doorway [0-9]+|hold: doorway"
+                            // Story 10.54: the step toward, or out of the line of, an enemy that shoots (Fight.bolts).
+                            + "|close [1-9][0-9]*|cover [1-9][0-9]*"
                             + "|hold: no-way|retreat: stairs|retreat [0-9]+|retreat: leave water [0-9]+"), why);
                 }
                 if ("explore".equals(wait.decision().policy())) {
