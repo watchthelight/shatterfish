@@ -145,17 +145,19 @@ jobs:
         run: sh tools/check-rig-shards.sh 3 >> "$GITHUB_STEP_SUMMARY"
 
       # The operations tools carry their own tests, and until this step those ran only by hand
-      # (#493 and #496 were both found in use). Neither needs Gradle. The sprint-status helper
+      # (#493 and #496 were both found in use). None needs Gradle. The sprint-status helper
       # merges planted files and a small repository of its own. The gate test gives the gate a
       # cap of 0 in its own state folder, so the gate never opens; on this runner the gate's
       # machine check finds no PowerShell and prints nothing, which the gate reads as no room.
       # The refusal of a command and the lock refresh are what the test watches, and both are
-      # plain shell. About a minute, in the shortest job.
+      # plain shell. The pooling test pools planted direction tables (#505). About a minute, in
+      # the shortest job.
       - name: Test the operations tools
         if: startsWith(matrix.name, 'api, brain')
         run: |
           python3 tools/merge-sprint-status.py --self-test
           sh tools/test-gradle-gate.sh
+          python3 tools/pool-direction.py --self-test
 
       # The class and test count of this job's rig shard, from the results it just wrote.
       - name: Summarise the rig shard

@@ -99,7 +99,7 @@ final class Ranged implements Policy {
             Map.entry("throwing spear", 3), Map.entry("javelin", 4), Map.entry("tomahawk", 4));
 
     /** The tiles a thrown weapon crosses (Ballistica.PROJECTILE stops at solid ground, Ballistica.java:47). */
-    private static final Set<Tile> OPEN = Set.of(Tile.EMPTY, Tile.GRASS, Tile.HIGH_GRASS, Tile.FURROWED_GRASS,
+    static final Set<Tile> OPEN = Set.of(Tile.EMPTY, Tile.GRASS, Tile.HIGH_GRASS, Tile.FURROWED_GRASS,
             Tile.EMBERS, Tile.EMPTY_SP, Tile.EMPTY_DECO, Tile.WATER, Tile.OPEN_DOOR, Tile.ENTRANCE, Tile.ENTRANCE_SP,
             Tile.EXIT, Tile.CHASM, Tile.PEDESTAL, Tile.EMPTY_WELL, Tile.REGION_DECO, Tile.REGION_DECO_ALT);
 

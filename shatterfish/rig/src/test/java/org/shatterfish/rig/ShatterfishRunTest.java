@@ -58,7 +58,9 @@ class ShatterfishRunTest {
             new Shape("attack: .+", "a blow at the named enemy"),
             new Shape("chase [1-9][0-9]*", "a Step after an enemy that dropped out of view (issue #174), with the path's length"),
             new Shape("chokepoint [0-2]", "a Step to a cell where at most two enemies can reach the hero, with that number"),
+            new Shape("close [1-9][0-9]*", "a Step toward an enemy that shoots, to close the gap (story 10.54, Fight.bolts), with the path's length"),
             new Shape("cornered: .+", "the blow struck when no retreat is left, with the enemy it names"),
+            new Shape("cover [1-9][0-9]*", "a Step out of the line of an enemy that shoots (story 10.54, Fight.bolts), with the path's length"),
             new Shape("doorway [0-9]+", "a Step to a doorway (story 10.52), with its distance"),
             new Shape("hold: chokepoint", "a wait in a chokepoint for the enemy to come"),
             new Shape("hold: doorway", "a wait in a doorway for the enemy to come (story 10.52)"),
@@ -82,7 +84,7 @@ class ShatterfishRunTest {
             assertTrue(shape.note().length() >= 10, shape.pattern() + " needs a note");
         }
         for (String reason : List.of("attack: Rat", "approach 3", "chase 4", "chokepoint 1", "hold: chokepoint", "hold: doorway",
-                "doorway 2", "hold: no-way", "retreat: stairs", "retreat 5", "retreat: leave water 3", "cornered: sealed")) {
+                "doorway 2", "close 3", "cover 2", "hold: no-way", "retreat: stairs", "retreat 5", "retreat: leave water 3", "cornered: sealed")) {
             assertTrue(isFightReason(reason), reason + " is a reason of a line");
         }
         for (String reason : List.of("chokepoint 9", "approach 0", "chase 0", "attack", "damage", "dr", "enraged", "doorway-hold",
