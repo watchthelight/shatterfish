@@ -49,6 +49,7 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `fight/retreat` | to back away from the fight | [`heal-threshold`](brain-rules.md#heal-threshold) |
 | `fight/attack` | an enemy is next to it | [`hunting-adjacent-fights`](brain-rules.md#hunting-adjacent-fights) |
 | `fight/chokepoint` | to fight where few reach it | [`adjacent-chebyshev`](brain-rules.md#adjacent-chebyshev) |
+| `fight/doorway` | to fight from a doorway | [`doorway-hold`](brain-rules.md#doorway-hold) |
 | `fight/approach` | to close in on the enemy | [`hunting-adjacent-fights`](brain-rules.md#hunting-adjacent-fights) |
 | `fight/cornered` | cornered, so it fights | [`faster-enemy-no-outrunning`](brain-rules.md#faster-enemy-no-outrunning) |
 | `eat/eat` | the hunger icon says eat | [`hunger-icon-states`](brain-rules.md#hunger-icon-states) |

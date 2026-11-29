@@ -69,6 +69,7 @@ class CoachLineTest {
             Map.entry("fight/retreat", "retreat 6"),
             Map.entry("fight/attack", "attack: gnoll"),
             Map.entry("fight/chokepoint", "chokepoint 2"),
+            Map.entry("fight/doorway", "doorway 3"),
             Map.entry("fight/approach", "approach 3"),
             Map.entry("fight/cornered", "cornered: gnoll"),
             Map.entry("fight/dodge", "dodge: pump"),
