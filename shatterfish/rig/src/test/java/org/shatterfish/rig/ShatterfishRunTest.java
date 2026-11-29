@@ -63,7 +63,7 @@ class ShatterfishRunTest {
                     log.getFileName() + " ended " + cause + ": " + read.end().detail());
             for (RunLog.Wait wait : read.waits()) {
                 assertNotNull(wait.decision(), "a Brain's wait says why: " + log.getFileName() + " at " + wait.k());
-                assertTrue(List.of("answer-prompt", "escape", "heal", "douse", "zap", "pack", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "descend", "explore", "fallback")
+                assertTrue(List.of("answer-prompt", "escape", "heal", "douse", "zap", "lunge", "pack", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "descend", "explore", "fallback")
                         .contains(wait.decision().policy()), wait.decision().policy());
                 // Story 4.10: a test-item wait drinks or reads the appearance its reason names,
                 // plainly, or Steps toward the cell it tests on, or out of its own fire or gas, or
@@ -133,6 +133,8 @@ class ShatterfishRunTest {
                     // and #219 the step out of water a seen piranha can reach.
                     String why = wait.decision().chosen().why();
                     assertTrue(why.matches("(attack|cornered): .+|(approach|chase) [1-9][0-9]*|chokepoint [0-2]|hold: chokepoint"
+                            // Story 10.52: the step to a doorway and the hold in it (Fight.java:332, :471).
+                            + "|doorway [0-9]+|hold: doorway"
                             + "|hold: no-way|retreat: stairs|retreat [0-9]+|retreat: leave water [0-9]+"), why);
                 }
                 if ("explore".equals(wait.decision().policy())) {
