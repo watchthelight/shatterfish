@@ -2,7 +2,7 @@
 title: 'Story 10.53: The Brain buys food, a healing potion and better armour at the depth 6 shop'
 type: 'feature'
 created: '2026-11-12'
-status: 'in-progress'
+status: 'review'
 baseline_commit: '0b6c9c8d4'
 review_loop_iteration: 0
 context: []
@@ -47,4 +47,12 @@ unchanged.
 
 ## Outcome
 
-Pending the two measurement slices.
+Measured on 480 Runs (standard set, ALL classes, 40 per class, salts 1000 and 3000, baseline `0b6c9c8d4`); the page is
+[docs/results/2026-11-29-10-53-the-brain-shops.md](../../docs/results/2026-11-29-10-53-the-brain-shops.md).
+
+- Reach depth 5 315 to 315, Goo kills 272 to 272, no class worse: the keep rule holds. The change fires: 235 Runs bought, 678 purchases
+  (468 small food rations, 122 potions of healing, 88 leather armour). Deaths on depth 6 fall from 115 to 73; Runs ending on depths 7 to 10
+  rise from 146 to 187 (depth 7 115 to 146, 8 31 to 38, 9 0 to 2, 10 0 to 1).
+- Observer unchanged. The first buy test fails on the brain of main (`expected: <shop> but was: <explore>`), as ADR-0019 asks.
+- Not shown: no Run wins on either side, and the defaults of the three `shop.*` tunables are untuned first values.
+- Marker note: the sprint-status key is `10-53-the-brain-shops`; the branch is `story/10-53-buy-food-at-the-shop`.
