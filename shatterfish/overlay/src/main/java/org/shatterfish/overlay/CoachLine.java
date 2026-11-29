@@ -62,9 +62,13 @@ final class CoachLine {
             new Template("escape", "finish", "to finish an enemy first", "leave-cloud"),
             new Template("heal", "heal", "hurt, with enemies near", "heal-threshold"),
             new Template("heal", "gamble", "it may heal, and it is hurt, with enemies near", "unknown-potion-gamble"),
+            new Template("talents", "talent", "a talent point to spend", "talents-first-tier"),
+            new Template("drink", "fight", "hurt, with enemies near", "drink-waterskin"),
+            new Template("drink", "calm", "hurt, and no enemy near", "drink-waterskin"),
             new Template("douse", "douse/water", "burning, water is near", "burning-douse"),
             new Template("douse", "douse/ground", "burning, bare ground is near", "burning-douse"),
             new Template("zap", "zap", "an enemy is in staff range", "staff-zap"),
+            new Template("lunge", "lunge", "an enemy is in lunge range", "rapier-lunge"),
             new Template("pack", "pack", "to hit from a distance", "pack-use"),
             new Template("shoot", "shoot", "an enemy is in bow range", "bow-shoot"),
             new Template("ranged", "throw", "to hit from a distance", "missile-throw"),
@@ -79,6 +83,7 @@ final class CoachLine {
             new Template("fight", "retreat", "to back away from the fight", "heal-threshold"),
             new Template("fight", "attack", "an enemy is next to it", "hunting-adjacent-fights"),
             new Template("fight", "chokepoint", "to fight where few reach it", "adjacent-chebyshev"),
+            new Template("fight", "doorway", "to fight from a doorway", "doorway-hold"),
             new Template("fight", "approach", "to close in on the enemy", "hunting-adjacent-fights"),
             new Template("fight", "cornered", "cornered, so it fights", "faster-enemy-no-outrunning"),
             new Template("eat", "eat", "the hunger icon says eat", "hunger-icon-states"),
@@ -105,6 +110,7 @@ final class CoachLine {
             new Template("descend", "overstayed", "it has stayed long enough", "time-and-hunger-costs"),
             new Template("descend", "unlock", "to open the locked exit", "goo-worn-key"),
             new Template("descend", "no exit", "to search for a hidden exit", "hidden-exit-search"),
+            new Template("descend", "drink", "hurt, so a drink before going down", "drink-waterskin"),
             new Template("descend", "rest", "to rest before going down", "rest-before-descend"),
             new Template("tengu", "rest", "to rest before the cell door", "tengu-entry"),
             new Template("tengu", "unlock", "to open the cell door", "tengu-entry"),
@@ -188,9 +194,10 @@ final class CoachLine {
         String detail = detail(why);
         String key = switch (policy) {
             case "answer-prompt" -> head;
-            case "escape" -> head;
+            case "escape", "talents" -> head;
             case "heal" -> head.equals("gamble") ? "gamble" : "heal";
-            case "zap", "shoot", "pack", "ranged" -> policy.equals("ranged") ? "throw" : policy;
+            case "zap", "lunge", "shoot", "pack", "ranged" -> policy.equals("ranged") ? "throw" : policy;
+            case "drink" -> why.endsWith("calm") ? "calm" : "fight";
             case "douse" -> detail.contains("bare") ? "douse/ground" : "douse/water";
             case "one-ply", "fight" -> fightKey(policy, head, detail);
             case "eat" -> detail.equals("water") ? "eat/water" : "eat";
@@ -249,7 +256,7 @@ final class CoachLine {
         return switch (head) {
             case "descend", "exit", "boss exit" -> detail.startsWith("spent") ? "spent"
                     : detail.startsWith("hungry") ? "hungry" : detail.startsWith("overstayed") ? "overstayed" : null;
-            case "unlock", "no exit", "rest" -> head;
+            case "unlock", "no exit", "rest", "drink" -> head;
             default -> null;
         };
     }

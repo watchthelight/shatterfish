@@ -83,6 +83,28 @@ final class Fight implements Policy {
     @Heuristic(Heuristic.UNLINKED)
     static final int HOLDS = 4;
 
+    /**
+     * The fewest awake, mobile enemies in view for a fight to count as a pack worth taking to a doorway (story 10.52).
+     * An assumption: one enemy is fought where it stands, two already reach a hero in the open from two sides.
+     */
+    @Heuristic("doorway-hold")
+    static final int DOORWAY_PACK = 2;
+
+    /**
+     * The longest walk, in steps, to a cell few enemies can reach when a pack is closing in (story 10.52). An assumption:
+     * a room's width; farther, the pack is on the hero before it gets there.
+     */
+    @Heuristic("doorway-hold")
+    static final int DOORWAY_STEPS = 5;
+
+    /** How near, in cells, an awake enemy has to be to count toward a pack. An assumption: a room's width. */
+    @Heuristic("doorway-hold")
+    static final int PACK_RANGE = 8;
+
+    /** The most neighbours a cell may have an enemy stand on to be held against a pack: a corridor or a dead end. */
+    @Heuristic("doorway-hold")
+    static final int DOORWAY_ENGAGE = 2;
+
     /** The most times the hero leaves one floor by the stairs to get away. */
     @Heuristic(Heuristic.UNLINKED)
     static final int FLIGHTS = 2;
@@ -294,6 +316,27 @@ final class Fight implements Policy {
             return shot;
         }
         List<RunLog.Choice> ranked = new ArrayList<>();
+        // A pack the hero would lose to in the open (story 10.52): to a cell few of them can reach, and held there.
+        Stand stand = favourable ? null : stand(observation, memory, offered, enemies, knowledge, retreat, tunables);
+        if (stand != null && stand.walk() != null) {
+            ranked.add(stand.walk());
+            if (!adjacent.isEmpty()) {
+                add(ranked, attack(observation, adjacent));
+            }
+            add(ranked, retreat);
+            return ranked;
+        }
+        if (stand != null && !adjacent.isEmpty()) {
+            ranked.add(attack(observation, adjacent));
+            add(ranked, retreat);
+            return ranked;
+        }
+        if (stand != null && memory.holds() < HOLDS && offered.contains(new Action.Wait())
+                && (memory.before() < 0 || (memory.near() >= 0 && memory.near() < memory.before()))) {
+            ranked.add(new RunLog.Choice(new Action.Wait(), Policies.CERTAIN, "hold: doorway"));
+            add(ranked, retreat);
+            return ranked;
+        }
         if (!adjacent.isEmpty()) {
             RunLog.Choice attack = attack(observation, adjacent);
             if (favourable || retreat == null) {
@@ -336,6 +379,122 @@ final class Fight implements Policy {
         add(ranked, retreat);
         idle(ranked, offered, memory);
         return ranked;
+    }
+
+    /**
+     * Where the hero stands against a pack (story 10.52): null when it is no pack fight for this rule; a Stand with no walk when
+     * the hero's cell is already one few enemies can reach; else a Stand with the first Step of the shortest walk to such a
+     * cell that the hero gets to before any awake enemy does. A pack is {@link #DOORWAY_PACK} or more awake, mobile enemies
+     * within {@link #PACK_RANGE} cells; the rule is off on a sealed floor (the boss fights have their own) and when the
+     * retreat is the stairs, which break contact (only allies are carried across a level change, Mob.holdAllies, Mob.java:1725-1745; docs/rules/combat.md). A cell few can reach is
+     * one with at most {@link #DOORWAY_ENGAGE} neighbours an enemy can stand on ({@link #engage}): every character attacks
+     * any of its eight neighbours (Level.java:1555, Mob.java:561-563), so a corridor lets one enemy at a time at the front.
+     * The walk keeps off cells beside an enemy, is at most {@code fight.doorway_steps} long, and with an awake faster enemy
+     * near is at most {@code fight.outpaced_stairs} steps, as a walk away from one hands it attacks.
+     */
+    static Stand stand(Observation observation, Memory memory, List<Action> offered, List<ActorView> enemies,
+                       Codex.Knowledge knowledge, RunLog.Choice retreat, Tunables.Vector tunables) {
+        if (observation.header().sealed() || (retreat != null && "retreat: stairs".equals(retreat.why()))) {
+            return null;
+        }
+        MapSection map = observation.map();
+        int hero = observation.hero().cell();
+        int depth = observation.header().depth();
+        int branch = observation.header().branch();
+        List<ActorView> pack = new ArrayList<>();
+        for (ActorView enemy : enemies) {
+            if (enemy.emote() != org.shatterfish.api.Emote.SLEEP && !Bestiary.immobile(knowledge, depth, branch, enemy.name())
+                    && chebyshev(map, hero, enemy.cell()) <= PACK_RANGE) {
+                pack.add(enemy);
+            }
+        }
+        if (pack.size() < tunables.getInt(Tunables.FIGHT_DOORWAY_PACK)) {
+            return null;
+        }
+        if (engage(map, hero) <= DOORWAY_ENGAGE) {
+            return new Stand(null);
+        }
+        boolean outpaced = outpaced(observation, knowledge, enemies, tunables);
+        int longest = outpaced
+                ? Math.min(tunables.getInt(Tunables.FIGHT_DOORWAY_STEPS), tunables.getInt(Tunables.FIGHT_OUTPACED_STAIRS))
+                : tunables.getInt(Tunables.FIGHT_DOORWAY_STEPS);
+        boolean[] walk = Explore.walkable(observation, memory, false);
+        int from = nearest(map, hero, pack);
+        int keep = Math.min(2, from);
+        int cells = walk.length;
+        int[] first = new int[cells];
+        int[] distance = new int[cells];
+        java.util.Arrays.fill(distance, -1);
+        distance[hero] = 0;
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (Action action : offered) {
+            if (action instanceof Action.Step step && step.cell() < cells && walk[step.cell()] && distance[step.cell()] < 0
+                    && nearest(map, step.cell(), pack) >= keep) {
+                distance[step.cell()] = 1;
+                first[step.cell()] = step.cell();
+                queue.add(step.cell());
+            }
+        }
+        int width = map.width();
+        int bestCell = -1;
+        int bestDistance = Integer.MAX_VALUE;
+        int bestAway = -1;
+        while (!queue.isEmpty()) {
+            int cell = queue.poll();
+            if (!transition(map, cell) && engage(map, cell) <= DOORWAY_ENGAGE
+                    && firstThere(map, cell, distance[cell], pack, outpaced, knowledge, depth, branch)) {
+                int away = nearest(map, cell, pack);
+                if (distance[cell] < bestDistance || (distance[cell] == bestDistance && away > bestAway)) {
+                    bestCell = cell;
+                    bestDistance = distance[cell];
+                    bestAway = away;
+                }
+            }
+            if (distance[cell] >= longest || (bestCell >= 0 && distance[cell] >= bestDistance)) {
+                continue;
+            }
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int nx = cell % width + dx;
+                    int ny = cell / width + dy;
+                    if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= width || ny >= map.height()) {
+                        continue;
+                    }
+                    int next = nx + ny * width;
+                    if (next != hero && walk[next] && distance[next] < 0 && nearest(map, next, pack) >= keep) {
+                        distance[next] = distance[cell] + 1;
+                        first[next] = first[cell];
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        if (bestCell < 0) {
+            return null;
+        }
+        return new Stand(new RunLog.Choice(new Action.Step(first[bestCell]), Policies.CERTAIN, "doorway " + bestDistance));
+    }
+
+    /**
+     * Whether the hero is on {@code cell} before any enemy of {@code pack} is beside it: an enemy farther from the cell than
+     * the walk is long, or twice as far for one the screen shows faster (it closes two cells a turn, Crab.java:36). With a
+     * faster enemy near ({@code outpaced}) its closing is not weighed: the walk is short, and a walk of any length hands it
+     * attacks.
+     */
+    private static boolean firstThere(MapSection map, int cell, int steps, List<ActorView> pack, boolean outpaced,
+                                      Codex.Knowledge knowledge, int depth, int branch) {
+        for (ActorView enemy : pack) {
+            int away = chebyshev(map, cell, enemy.cell());
+            int pace = Bestiary.fast(knowledge, depth, branch, enemy.name()) ? 2 : 1;
+            if (away - 1 < steps * pace && !(outpaced && pace == 2)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Where the hero stands against a pack: its first Step toward the cell to hold, or null when it holds the cell it is on. */
+    record Stand(RunLog.Choice walk) {
     }
 
     /**

@@ -31,9 +31,13 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `escape/finish` | to finish an enemy first | [`leave-cloud`](brain-rules.md#leave-cloud) |
 | `heal/heal` | hurt, with enemies near | [`heal-threshold`](brain-rules.md#heal-threshold) |
 | `heal/gamble` | it may heal, and it is hurt, with enemies near | [`unknown-potion-gamble`](brain-rules.md#unknown-potion-gamble) |
+| `drink/fight` | hurt, with enemies near | [`drink-waterskin`](brain-rules.md#drink-waterskin) |
+| `drink/calm` | hurt, and no enemy near | [`drink-waterskin`](brain-rules.md#drink-waterskin) |
 | `douse/douse/water` | burning, water is near | [`burning-douse`](brain-rules.md#burning-douse) |
 | `douse/douse/ground` | burning, bare ground is near | [`burning-douse`](brain-rules.md#burning-douse) |
+| `talents/talent` | a talent point to spend | [`talents-first-tier`](brain-rules.md#talents-first-tier) |
 | `zap/zap` | an enemy is in staff range | [`staff-zap`](brain-rules.md#staff-zap) |
+| `lunge/lunge` | an enemy is in lunge range | [`rapier-lunge`](brain-rules.md#rapier-lunge) |
 | `pack/pack` | to hit from a distance | [`pack-use`](brain-rules.md#pack-use) |
 | `shoot/shoot` | an enemy is in bow range | [`bow-shoot`](brain-rules.md#bow-shoot) |
 | `ranged/throw` | to hit from a distance | [`missile-throw`](brain-rules.md#missile-throw) |
@@ -48,6 +52,7 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `fight/retreat` | to back away from the fight | [`heal-threshold`](brain-rules.md#heal-threshold) |
 | `fight/attack` | an enemy is next to it | [`hunting-adjacent-fights`](brain-rules.md#hunting-adjacent-fights) |
 | `fight/chokepoint` | to fight where few reach it | [`adjacent-chebyshev`](brain-rules.md#adjacent-chebyshev) |
+| `fight/doorway` | to fight from a doorway | [`doorway-hold`](brain-rules.md#doorway-hold) |
 | `fight/approach` | to close in on the enemy | [`hunting-adjacent-fights`](brain-rules.md#hunting-adjacent-fights) |
 | `fight/cornered` | cornered, so it fights | [`faster-enemy-no-outrunning`](brain-rules.md#faster-enemy-no-outrunning) |
 | `eat/eat` | the hunger icon says eat | [`hunger-icon-states`](brain-rules.md#hunger-icon-states) |
@@ -74,6 +79,7 @@ the build. A clause adds no threshold, so there is nothing for `HeuristicLinkTes
 | `descend/overstayed` | it has stayed long enough | [`time-and-hunger-costs`](brain-rules.md#time-and-hunger-costs) |
 | `descend/unlock` | to open the locked exit | [`goo-worn-key`](brain-rules.md#goo-worn-key) |
 | `descend/no exit` | to search for a hidden exit | [`hidden-exit-search`](brain-rules.md#hidden-exit-search) |
+| `descend/drink` | hurt, so a drink before going down | [`drink-waterskin`](brain-rules.md#drink-waterskin) |
 | `descend/rest` | to rest before going down | [`rest-before-descend`](brain-rules.md#rest-before-descend) |
 | `tengu/rest` | to rest before the cell door | [`tengu-entry`](brain-rules.md#tengu-entry) |
 | `tengu/unlock` | to open the cell door | [`tengu-entry`](brain-rules.md#tengu-entry) |

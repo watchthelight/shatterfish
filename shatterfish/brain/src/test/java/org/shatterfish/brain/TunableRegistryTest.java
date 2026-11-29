@@ -63,6 +63,8 @@ class TunableRegistryTest {
         BEFORE.put("fight.outpaced_stairs", 2L);
         BEFORE.put("fight.chase_waits", 10L);
         BEFORE.put("fight.recall_waits", 20L);
+        BEFORE.put("fight.doorway_pack", 2L);
+        BEFORE.put("fight.doorway_steps", 5L);
         BEFORE.put("descend.allowance", 500L);
         BEFORE.put("descend.per_drop", 250L);
         BEFORE.put("descend.rests", 20L);
@@ -91,6 +93,9 @@ class TunableRegistryTest {
         BEFORE.put("ranged.fetch_steps", 2L);
         BEFORE.put("ranged.min_damage_per_mille", 0L);
         BEFORE.put("descend.trample_reach", 0L);
+        BEFORE.put("drink.calm_below_per_mille", 600L);
+        BEFORE.put("drink.fight_below_per_mille", 400L);
+        BEFORE.put("drink.min_gain_per_mille", 150L);
         BEFORE.put("explore.grass_skin_below", 0L);
     }
 

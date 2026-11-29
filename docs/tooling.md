@@ -177,7 +177,8 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
 
 - **`merge-queue.sh <PR>[:<sprint key>] ...`** merges pull requests one at a time. Each waits for
   the PR's checks, takes a merge lock, merges `--no-ff` as `watchthelight` in the worktree
-  `.claude/worktrees/merge` (created if missing), and runs the local gate: `assemble`,
+  `.claude/worktrees/merge` (created if missing), waits at `gradle-gate.sh` for room on the
+  machine, and runs the local gate: `assemble`,
   `testClasses`, `:api:test :brain:test :overlay:test` and `mkdocs build --strict`. A failing
   test class is retried once alone, for at most three classes. The harness and rig tests are not
   repeated here; they ran in the PR's CI and run again on main. A merge makes **one push**:
@@ -185,11 +186,24 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   as "Bookkeeping after #N", and one `git push` carries both commits, so main starts one build.
   After the push, `--phase github --close` waits for GitHub to mark the PR merged (up to five
   minutes) and checks or closes its issues.
+  When `sprint-status.yaml` is the only conflicted file of a merge, the queue merges it by key
+  with `tools/merge-sprint-status.py` and prints `SPRINT-STATUS-BY-KEY<N>`. Git merges that file
+  by line, and the rows of neighbouring stories are neighbouring lines, so the second story of a
+  train used to conflict with the bookkeeping of the first and cost a push and a CI round for a
+  change to no code. The helper refuses a key that both sides changed and a branch that edited a
+  comment line; the merge then stops with `MERGE-CONFLICT<N>` as before. Its test is
+  `python tools/merge-sprint-status.py --self-test`, which also checks that git's own line merge
+  cannot do the planted cases; CI does not run it.
 - **`gradle-gate.sh`** blocks until a new Gradle job is welcome: fewer Gradle wrapper JVMs than
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
   under 72%. One waiter checks at a time, and the lock stays 180 seconds after the gate opens so
-  the new job shows up in the next check.
+  the new job shows up in the next check. The waiter that holds the lock touches it on every
+  check. A lock that nobody has touched for five minutes belongs to a waiter that died, and the
+  next waiter takes it. `SF_GATE_LOCK_POLL` (seconds, 15 by default) sets how often a waiter
+  tries for the lock; the merge queue uses 1, so a merge goes ahead of measurements and tests.
+  `sh tools/test-gradle-gate.sh` checks the refresh in about a minute, with its own state folder;
+  run it after any change to the gate. CI does not run it.
 - **`throttle.ps1`** keeps every `java.exe` at Idle priority on all logical cores, so the desktop
   stays usable while the rig runs.
 - **`watchdog.ps1`** stops every `java.exe` and logs to `$SF_STATE/watchdog.log` when there are

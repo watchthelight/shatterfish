@@ -41,6 +41,7 @@ do
 dodge
 done
 door
+doorway
 down
 drink
 drunk
@@ -97,6 +98,7 @@ lies
 likeliest
 locked
 long
+lunge
 look
 map
 may
@@ -118,6 +120,7 @@ pass
 pick
 place
 planned
+point
 pump
 question
 range
@@ -131,6 +134,7 @@ scroll
 search
 shows
 so
+spend
 spot
 staff
 stairs
@@ -138,6 +142,7 @@ stayed
 subclass
 survivable
 taking
+talent
 test
 the
 then
