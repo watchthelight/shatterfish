@@ -231,8 +231,8 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   which conflicts in the same rows, so the base it hands out holds conflict markers. The helper
   merges the two bases by key instead and refuses more than two. Its test is
   `python tools/merge-sprint-status.py --self-test`, which also checks that git's own line merge
-  cannot do the planted cases and builds a small repository with a stacked train; CI does not
-  run it.
+  cannot do the planted cases and builds a small repository with a stacked train. CI runs it in
+  the `api, brain, overlay, upstream + assemble` job (the step "Test the operations tools").
 - **`gradle-gate.sh`** blocks until a new Gradle job is welcome: fewer Gradle wrapper JVMs than
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
@@ -245,7 +245,10 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   command passed to it is refused with exit 2 before the lock is taken, because a gate that
   accepted it would open, exit 0 and start no job, and the caller would wait on an empty log.
   `sh tools/test-gradle-gate.sh` checks that refusal and the refresh in about a minute, with its
-  own state folder; run it after any change to the gate. CI does not run it.
+  own state folder; run it after any change to the gate. CI runs it in the same step as the
+  sprint-status test. The Linux runner has no PowerShell, so the gate's machine check prints
+  nothing there and the gate never opens; the test gives it a cap of 0 for the same effect on
+  Windows. What CI checks is therefore the refusal and the lock refresh, not the limits.
 - **`throttle.ps1`** keeps every `java.exe` at Idle priority on all logical cores, so the desktop
   stays usable while the rig runs.
 - **`watchdog.ps1`** stops every `java.exe` and logs to `$SF_STATE/watchdog.log` when there are
