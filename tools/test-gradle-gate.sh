@@ -46,3 +46,67 @@ if stale; then
   exit 1
 fi
 echo "PASS: the holder refreshed its lock within $n s"
+
+# Third check (the early release): the gate holds its lock after it opens so the caller's job shows in the next check,
+# and lets go early when that job has come and gone. It remembers which gradle-wrapper JVMs were alive at the admit,
+# and from SF_GATE_HOLD_MIN seconds on releases when no wrapper born after the admit is alive; it never holds past
+# SF_GATE_HOLD_MAX seconds, and it holds that long when the wrapper probe gives no answer. 2026-11-29: a story agent ran
+# 11 four-second tests behind the gate and paid 180 s of lock each. The machine probes are replaced through
+# SF_GATE_STATE_CMD and SF_GATE_WRAPPERS_CMD, because CI has no PowerShell; times are short (2, 10 and 1 s).
+kill $G 2>/dev/null; G=
+FAILS=0
+bad() { echo "FAIL: $1"; FAILS=$((FAILS+1)); }
+now() { date +%s; }
+# admit DIR: start a gate on its own state folder, wait until it has opened and exited, with the hold running behind it
+admit() {
+  mkdir -p "$1"; echo 2 > "$1/gw.cap"
+  SF_STATE=$1 SF_GATE_STATE_CMD='echo 0 1 64 50' SF_GATE_WRAPPERS_CMD="cat $1/wrappers" \
+    SF_GATE_HOLD_MIN=2 SF_GATE_HOLD_MAX=10 SF_GATE_HOLD_POLL=1 sh "$GATE" > "$1/out" 2>&1 &
+  A=$!; n=0
+  while kill -0 $A 2>/dev/null && [ $n -lt 25 ]; do sleep 1; n=$((n+1)); done
+  if kill -0 $A 2>/dev/null; then bad "the gate did not open within 25 s ($1)"; kill $A 2>/dev/null; fi
+  A=
+  [ -d "$1/gw.lock" ] || bad "the gate left no lock after it opened ($1)"
+  T0=$(now)
+}
+# since: whole seconds since the admit
+since() { echo $(( $(now) - T0 )); }
+# gone_by DIR LIMIT: wait until the lock is gone or LIMIT seconds after the admit; prints the second it was seen gone, or "held"
+gone_by() {
+  while [ -d "$1/gw.lock" ] && [ "$(since)" -lt "$2" ]; do sleep 1; done
+  if [ -d "$1/gw.lock" ]; then echo held; else since; fi
+}
+# held_at DIR SECOND: sleep until SECOND after the admit, then succeed when the lock is still there
+held_at() { while [ "$(since)" -lt "$2" ]; do sleep 1; done; [ -d "$1/gw.lock" ]; }
+
+D=$T/c1; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"
+r=$(gone_by "$D" 5)
+if [ "$r" = held ]; then bad "no wrapper after the admit: the lock was still held 5 s later (minimum 2 s, maximum 10 s)"
+else echo "PASS: no wrapper after the admit: the lock was released after $r s"; fi
+
+D=$T/c2; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"; echo "ok 111" > "$D/wrappers"
+if held_at "$D" 6; then echo "PASS: a wrapper born after the admit and still alive: the lock is held past the minimum"
+else bad "a wrapper born after the admit is alive, but the lock was released before the maximum"; fi
+r=$(gone_by "$D" 14)
+if [ "$r" = held ]; then bad "a live wrapper held the lock past the maximum (10 s)"
+else echo "PASS: a live wrapper held the lock to the maximum, gone after $r s"; fi
+
+D=$T/c3; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"; echo "ok 111" > "$D/wrappers"
+sleep 4; echo ok > "$D/wrappers"
+r=$(gone_by "$D" 8)
+if [ "$r" = held ]; then bad "the wrapper born after the admit ended at 4 s, but the lock was still held at 8 s"
+else echo "PASS: the wrapper ended at 4 s and the lock was released after $r s"; fi
+
+D=$T/c4; mkdir -p "$D"; : > "$D/wrappers"; admit "$D"
+if held_at "$D" 6; then echo "PASS: the wrapper probe printed nothing: the lock is held past the minimum"
+else bad "the wrapper probe printed nothing, yet the lock was released before the maximum"; fi
+r=$(gone_by "$D" 14)
+if [ "$r" = held ]; then bad "the lock was held past the maximum (10 s) when the probe printed nothing"
+else echo "PASS: the wrapper probe printed nothing: the lock went at the maximum, after $r s"; fi
+
+D=$T/c5; mkdir -p "$D"; echo "ok 999" > "$D/wrappers"; admit "$D"
+r=$(gone_by "$D" 5)
+if [ "$r" = held ]; then bad "a wrapper alive before the admit held the lock (it is not ours)"
+else echo "PASS: a wrapper alive before the admit does not hold the lock, released after $r s"; fi
+
+[ $FAILS -eq 0 ] || { echo "$FAILS check(s) of the early release failed"; exit 1; }
