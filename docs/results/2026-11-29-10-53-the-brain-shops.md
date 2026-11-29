@@ -5,7 +5,7 @@ Issue #475. The death audit ([what loses on depths 6 to 8](../ideas/2026-11-12-w
 story adds a `shop` Policy: when calm on a floor with a shop, it walks to a for-sale heap it wants and buys it. It wants food first (fewer than
 `shop.food_below` food energy carried, default 600), then a healing potion shown by name (fewer than `shop.healing_held`, default 1 held), then
 body armour the equip Policy would wear over the worn suit (`shop.armour`, default 1). Nothing is sold. The Observer is unchanged: for-sale
-heaps, their printed prices and the hero's gold already reach the Brain (`Observer.java:299-312`).
+heaps, their printed prices and the hero's gold already reach the Brain (the heap view in `Observer`).
 
 ## How it was measured
 
@@ -14,7 +14,7 @@ slice, 480 pooled. The baseline is the merge-base `0b6c9c8d4`, so every differen
 diff between `0b6c9c8d4` and `a3dd6320f` under `brain`, `api`, `harness`, `core` and `SPD-classes` is empty, so the Runs are the same as on that main.
 
 The fairness review asked whether the shop Policy's pool skips the bounce withholding in `Brain.decide`. It does not matter for play: after
-`Memory.BOUNCES` bounces `Beliefs.fold` blocks the cell of the Step back for `Memory.BOUNCE_WAITS` waits (`Beliefs.java:335-342`), and the shop walk plans
+`Memory.BOUNCES` bounces `Beliefs.fold` blocks the cell of the Step back for `Memory.BOUNCE_WAITS` waits (the bounce block in `Beliefs.fold`), and the shop walk plans
 around blocked cells like every other walk. `BuyPolicyTest.the_bounce_filter_reaches_the_shop_policy` holds that. It is not a failing-first test: it
 passes on the branch with and without the edit that was tried and removed, so that edit changed nothing and the measurement above stands.
 
