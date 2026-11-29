@@ -41,7 +41,7 @@ import java.util.List;
  * and only at a price not over the gold held. Of the heaps it wants it goes to the one first in that order, the
  * nearer first.
  *
- * <p>A Step onto a lone item for sale opens the trade window (Hero.java:1066-1077, :1990-1995), so the Policy
+ * <p>A Step onto a lone item for sale opens the trade window (Hero.java:1070-1087, :1990-1995), so the Policy
  * hands over only the Step onto the heap it wants, and the Buy click when it already stands on it. The prompt
  * Policy then presses the window's buy button when {@link #opened} finds the window to be the one this Policy
  * would have opened ({@link Answers}), and leaves otherwise. The loops this closes: the explore Policy plans
