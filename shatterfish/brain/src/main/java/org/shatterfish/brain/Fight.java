@@ -289,6 +289,10 @@ final class Fight implements Policy {
         if (fight != null) {
             return fight;
         }
+        List<RunLog.Choice> shot = favourable ? null : bolts(observation, memory, offered, enemies, adjacent, retreat);
+        if (shot != null) {
+            return shot;
+        }
         List<RunLog.Choice> ranked = new ArrayList<>();
         if (!adjacent.isEmpty()) {
             RunLog.Choice attack = attack(observation, adjacent);
@@ -332,6 +336,138 @@ final class Fight implements Policy {
         add(ranked, retreat);
         idle(ranked, offered, memory);
         return ranked;
+    }
+
+    /**
+     * The longest walk, in steps, to a cell out of a bolt shooter's line that the hero takes rather than closing on it
+     * (story 10.54). An assumption: a room's half width; a farther cell costs as many bolts as closing on a shooter
+     * across the room.
+     */
+    @Heuristic("bolt-line")
+    static final int COVER_STEPS = 4;
+
+    /** The reason of a step toward an enemy that shoots, taken instead of a walk away along its line. */
+    static final String CLOSE = "close ";
+
+    /** The reason of a step to a cell out of the line of every enemy that shoots. */
+    static final String COVER = "cover ";
+
+    /**
+     * Against an unfavourable fight with enemies that shoot a bolt (story 10.54, {@link Bestiary#boltShooter}): never a
+     * walk away along their line. Such an enemy stops walking once it has a line and zaps on every turn the hero is in
+     * view and on it (DM100.java:75-79, :85-128; Mob.java:1363-1370), the bolt skips the armour roll and has no range
+     * cap, so each step of a retreat that stays on the line is a bolt, and the walk away does not end the fight. Only
+     * two ways spend fewer bolts: close to melee, where the shooter melees (2 to 8 less armour) instead of zapping
+     * (3 to 10, accuracy doubled), at the cost of one bolt for each step but the last; or step to a cell out of its
+     * line, at the cost of one bolt for each step but the last, after which it has to walk round to the hero.
+     *
+     * <p>The rule applies when every awake, mobile enemy in view is such a shooter and at least one has a line to the
+     * hero by what the screen shows ({@link #exposed}), and the floor is not sealed. Adjacent, the hero strikes back
+     * instead of walking away, unless the retreat is the stairs it stands on. Otherwise it takes the cover step when a
+     * cell out of every line is fewer steps away than the shooter (within {@link #COVER_STEPS}), else the step that
+     * closes. A retreat by walking to the stairs is left alone when the stairs are no farther than either. Null when the
+     * rule does not apply.
+     */
+    private List<RunLog.Choice> bolts(Observation observation, Memory memory, List<Action> offered, List<ActorView> enemies,
+                                      List<ActorView> adjacent, RunLog.Choice retreat) {
+        if (observation.header().sealed()) {
+            return null;
+        }
+        MapSection map = observation.map();
+        int hero = observation.hero().cell();
+        int depth = observation.header().depth();
+        int branch = observation.header().branch();
+        List<ActorView> shooters = new ArrayList<>();
+        for (ActorView enemy : enemies) {
+            if (enemy.emote() == org.shatterfish.api.Emote.SLEEP || Bestiary.immobile(knowledge, depth, branch, enemy.name())) {
+                continue;
+            }
+            if (!Bestiary.boltShooter(knowledge, depth, branch, enemy.name())) {
+                return null;
+            }
+            shooters.add(enemy);
+        }
+        shooters.removeIf(shooter -> !exposed(observation, shooter.cell(), hero));
+        if (shooters.isEmpty()) {
+            return null;
+        }
+        boolean onStairs = retreat != null && !(retreat.action() instanceof Action.Step);
+        if (!adjacent.isEmpty()) {
+            if (onStairs || !shooters.containsAll(adjacent)) {
+                return null;
+            }
+            List<RunLog.Choice> ranked = new ArrayList<>();
+            ranked.add(attack(observation, adjacent));
+            add(ranked, retreat);
+            return ranked;
+        }
+        boolean[] walk = Explore.walkable(observation, memory, false);
+        Path close = walk(map, walk, hero, offered, cell -> nearest(map, cell, shooters) == 1);
+        Path cover = walk(map, walk, hero, offered, cell -> !transition(map, cell)
+                && shooters.stream().noneMatch(shooter -> exposed(observation, shooter.cell(), cell)));
+        int closing = close == null ? Integer.MAX_VALUE : close.distance;
+        int hiding = cover == null || cover.distance > COVER_STEPS ? Integer.MAX_VALUE : cover.distance;
+        if (retreat != null && retreat.action() instanceof Action.Step && "retreat: stairs".equals(retreat.why())) {
+            int stairs = Integer.MAX_VALUE;
+            for (TransitionView transition : map.transitions()) {
+                if (transition.kind() == TransitionKind.REGULAR_ENTRANCE || transition.kind() == TransitionKind.REGULAR_EXIT) {
+                    stairs = Math.min(stairs, chebyshev(map, hero, transition.cell()));
+                }
+            }
+            if (stairs <= hiding && stairs < closing) {
+                return null;
+            }
+        }
+        List<RunLog.Choice> ranked = new ArrayList<>();
+        if (hiding < closing) {
+            ranked.add(new RunLog.Choice(cover.step, Policies.CERTAIN, COVER + hiding));
+            if (close != null) {
+                add(ranked, new RunLog.Choice(close.step, Policies.CERTAIN, CLOSE + closing));
+            }
+        } else if (close != null) {
+            ranked.add(new RunLog.Choice(close.step, Policies.CERTAIN, CLOSE + closing));
+        } else {
+            return null;
+        }
+        return ranked;
+    }
+
+    /**
+     * Whether a bolt shot from {@code from} could reach {@code to} by what the screen shows: not when a cell between them
+     * is a known tile a bolt does not cross (a wall, a closed door; Ballistica.java:49, Terrain.java:90) or holds a
+     * character other than the hero, in both directions the line can be drawn (the game's line and this one differ by a
+     * cell here and there, so a cell counts as cover only when both lines are blocked). A cell never shown does not
+     * block: it may be open.
+     */
+    static boolean exposed(Observation observation, int from, int to) {
+        return !blocked(observation, from, to) || !blocked(observation, to, from);
+    }
+
+    private static boolean blocked(Observation observation, int from, int to) {
+        MapSection map = observation.map();
+        int width = map.width();
+        int x0 = from % width;
+        int y0 = from / width;
+        int x1 = to % width;
+        int y1 = to / width;
+        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        int hero = observation.hero().cell();
+        for (int step = 1; step < steps; step++) {
+            int x = x0 + Math.round((float) (x1 - x0) * step / steps);
+            int y = y0 + Math.round((float) (y1 - y0) * step / steps);
+            int cell = x + y * width;
+            if (map.fog().get(cell) != Fog.UNKNOWN && !Ranged.OPEN.contains(map.tiles().get(cell))) {
+                return true;
+            }
+            if (cell != hero) {
+                for (ActorView actor : observation.actors().actors()) {
+                    if (actor.cell() == cell) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Add {@code choice} at the next rank (its score 0 below the first), once. */

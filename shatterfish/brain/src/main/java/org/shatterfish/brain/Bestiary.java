@@ -69,6 +69,19 @@ final class Bestiary {
         return tactics != null && (tactics.attack().equals(RANGED) || tactics.attack().equals(BOLT) || tactics.flying());
     }
 
+    /**
+     * Whether this enemy zaps a bolt from where it stands along a line, on the ground and at the hero's pace: tagged
+     * {@code attack: bolt}, not flying, neither fast nor immobile, created as an enemy and not passive. That is the DM-100
+     * (DM100.java:75-79, :85-128), the gnoll shaman and the dwarf warlock. Such an enemy stops walking once it has a line
+     * (Mob.java:1363-1370), so a hero that walks away along the line is shot on every step, while a hero that closes
+     * or leaves the line is not.
+     */
+    static boolean boltShooter(Codex.Knowledge knowledge, int depth, int branch, String name) {
+        Codex.Tactics tactics = of(knowledge, depth, branch, name);
+        return tactics != null && tactics.attack().equals(BOLT) && !tactics.flying() && tactics.alignment() == Alignment.ENEMY
+                && !tactics.speed().equals(IMMOBILE) && !tactics.speed().equals(FAST) && !tactics.ai().equals(PASSIVE);
+    }
+
     /** Whether this enemy never walks: tagged {@code speed: immobile}. */
     static boolean immobile(Codex.Knowledge knowledge, int depth, int branch, String name) {
         Codex.Tactics tactics = of(knowledge, depth, branch, name);
