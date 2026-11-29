@@ -159,60 +159,6 @@ final class WinRate {
         return out.toString();
     }
 
-    /** Story 7.1's count, from its Results section: found, linked to a Rule, to a Lore claim, to a measured row, unlinked. */
-    static final int[] STORY_7_1 = {71, 35, 0, 5, 31};
-
-    /**
-     * The link count at the close beside story 7.1's: heuristics found, linked to a Rule, to a Lore claim, at each Tier,
-     * unlinked, and the Tier 3 links that shipped with the Results page that is each one's evidence.
-     */
-    static String heuristicBlock() throws IOException {
-        List<HeuristicIndex.Found> found = HeuristicIndex.annotated();
-        Map<String, String> rules = HeuristicIndex.ruleTiers();
-        Map<String, HeuristicIndex.Measured> measured = HeuristicIndex.measured();
-        Map<String, HeuristicIndex.LoreClaim> lore = HeuristicIndex.loreClaims();
-        int rule = 0;
-        int claim = 0;
-        int row = 0;
-        int unlinked = 0;
-        Map<String, Integer> tiers = new TreeMap<>();
-        Map<String, List<String>> shippedTier3 = new TreeMap<>();
-        for (HeuristicIndex.Found heuristic : found) {
-            String slug = heuristic.slug();
-            if (slug.equals(org.shatterfish.api.Heuristic.UNLINKED)) {
-                unlinked++;
-            } else if (rules.containsKey(slug)) {
-                rule++;
-                tiers.merge("Rule Tier " + rules.get(slug), 1, Integer::sum);
-            } else if (lore.containsKey(slug)) {
-                claim++;
-                tiers.merge("Lore Tier " + lore.get(slug).tier(), 1, Integer::sum);
-            } else {
-                row++;
-                HeuristicIndex.Measured m = measured.get(slug);
-                tiers.merge("measured Tier " + m.tier(), 1, Integer::sum);
-                if (m.tier().equals("3")) {
-                    shippedTier3.computeIfAbsent("[`" + slug + "`](" + (m.evidence().startsWith("results/") ? m.evidence().substring("results/".length()) : "../" + m.evidence()) + ")", key -> new ArrayList<>())
-                            .add("`" + heuristic.constant() + "`");
-                }
-            }
-        }
-        StringBuilder out = new StringBuilder();
-        out.append("| | story 7.1 (the baseline) | at the close |\n|---|---|---|\n");
-        out.append("| heuristics found | ").append(STORY_7_1[0]).append(" | ").append(found.size()).append(" |\n");
-        out.append("| linked to a Rule | ").append(STORY_7_1[1]).append(" | ").append(rule).append(" |\n");
-        out.append("| linked to a Lore claim | ").append(STORY_7_1[2]).append(" | ").append(claim).append(" |\n");
-        out.append("| linked to a measured row | ").append(STORY_7_1[3]).append(" | ").append(row).append(" |\n");
-        out.append("| unlinked | ").append(STORY_7_1[4]).append(" | ").append(unlinked).append(" |\n\n");
-        out.append("Linked at each Tier: ");
-        List<String> parts = new ArrayList<>();
-        tiers.forEach((tier, count) -> parts.add(tier + ": " + count));
-        out.append(String.join(", ", parts)).append(".\n\n");
-        out.append("Tier 3 links on heuristics that shipped, each with the Results page that is its evidence:\n\n");
-        shippedTier3.forEach((page, constants) -> out.append("- ").append(page).append(": ").append(String.join(", ", constants)).append('\n'));
-        return out.toString();
-    }
-
     /**
      * The holdout page's block: for the whole set and each class, the Brain on {@code standard} (story 7.10) beside the same
      * Brain on {@code holdout}, with the exact binomial upper limit as an extra row after the Wilson interval.

@@ -16,6 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Story 7.10: the Wilson interval is right, a win rate of zero is reported as zero with its upper bound, and the
  * Results page of the measured win rate carries exactly the figures the committed outcomes give (no figure typed into
  * prose, as the E6 retrospective asked).
+ *
+ * <p>The page's heuristic link count is not compared here any more (issue #489): it is the count of 2026-10-27, kept as
+ * history, because a dated page cannot also hold a number that changes with every story. The live count is built from the
+ * Brain's Rules index.
  */
 class WinRateTest {
 
@@ -75,16 +79,13 @@ class WinRateTest {
     }
 
     @Test
-    @DisplayName("the committed Results page carries the block rendered from the committed outcomes and the link count rendered from the code")
+    @DisplayName("the committed Results page carries the block rendered from the committed outcomes")
     void the_page_has_not_drifted() throws IOException {
         String winBlock = WinRate.render(WinRate.read(BASELINE), WinRate.read(CURRENT));
-        String linkBlock = WinRate.heuristicBlock();
         if ("1".equals(System.getenv(WRITE))) {
             write("winrate", winBlock);
-            write("links", linkBlock);
         }
         assertEquals(winBlock.strip(), block("winrate"), "the page's win-rate tables are stale: run this test with " + WRITE + "=1");
-        assertEquals(linkBlock.strip(), block("links"), "the page's link count is stale: run this test with " + WRITE + "=1");
     }
 
     @Test

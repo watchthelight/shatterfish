@@ -70,7 +70,12 @@ class HeuristicLinkTest {
             Map.entry("Traps.ENGAGED", "how near an enemy must be to skip a search is a tuned value (issue #184) (#315)"),
             Map.entry("Traps.REACH", "how far a hidden trap lies from a shown one is an assumption; the burned room's clustering is a fill rule that sets no distance (#315)"));
 
-    /** The most heuristics that may be unlinked. Lower it when one is linked; raising it is a decision for the product owner. */
+    /**
+     * The most heuristics that may be unlinked. Raising it is a decision for the product owner. It is a ceiling and
+     * not an exact count (issue #489): a story that links a heuristic deletes its own entry from {@code UNLINKED} and
+     * edits no shared line, so two such stories merge. The slack this leaves is taken back by lowering the number to
+     * the size of {@code UNLINKED} at an epic's close, which is the owner of the allowlist's job and a one-line change.
+     */
     static final int UNLINKED_CEILING = 31;
 
     /**
@@ -168,13 +173,12 @@ Map.entry("Threats.BOMB_RADIUS", "the blast radius of Tengu's smoke bomb (Tengu.
     }
 
     @Test
-    @DisplayName("the unlinked allowlist is exactly the unlinked heuristics, and its count does not rise")
+    @DisplayName("the unlinked allowlist is exactly the unlinked heuristics, and its count stays under the ceiling")
     void unlinked_count_does_not_rise() {
         Set<String> unlinked = HeuristicIndex.annotated().stream().filter(found -> found.slug().equals(Heuristic.UNLINKED))
                 .map(HeuristicIndex.Found::constant).collect(Collectors.toCollection(TreeSet::new));
         assertEquals(new TreeSet<>(UNLINKED.keySet()), unlinked, "the unlinked allowlist and the unlinked annotations agree");
         assertTrue(unlinked.size() <= UNLINKED_CEILING, "the unlinked count rose to " + unlinked.size() + " from " + UNLINKED_CEILING);
-        assertEquals(UNLINKED_CEILING, unlinked.size(), "lower UNLINKED_CEILING when a heuristic is linked");
     }
 
     @Test

@@ -39,6 +39,7 @@ exclude_docs: |
 hooks:
   - docs/hooks/bmad_artifacts.py
   - docs/hooks/ideas_index.py
+  - docs/hooks/built_registers.py
 
 # Each idea is a file in docs/ideas/ that is deliberately not in the nav: the nav would be one more
 # file every idea-adding pull request edits. docs/hooks/ideas_index.py lists them on ideas/index.md.

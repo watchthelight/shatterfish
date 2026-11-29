@@ -173,27 +173,25 @@ the same Brain, under Registration H-0009 with `release_level: true`. Its number
 ## The heuristic link count
 
 The count the epic closes against, beside story 7.1's baseline (71 found, 35 linked to a Rule, 5 to a measured row, 31 unlinked).
-It is rendered from the code, and the same test compares it with this block.
+These are the figures of 2026-10-27, as the story reported them; no test compares them with the code any more, because the
+count moves with every story that adds a heuristic. The live count is on [the Brain's Rules index](../brain-rules.md),
+built from the table that `HeuristicLinkTest` holds against the code.
 
-<!-- links:begin -->
-
-| | story 7.1 (the baseline) | at the close |
+| | story 7.1 (the baseline) | at the close (2026-10-27) |
 |---|---|---|
-| heuristics found | 71 | 125 |
-| linked to a Rule | 35 | 89 |
+| heuristics found | 71 | 80 |
+| linked to a Rule | 35 | 44 |
 | linked to a Lore claim | 0 | 0 |
 | linked to a measured row | 5 | 5 |
 | unlinked | 31 | 31 |
 
-Linked at each Tier: Rule Tier 1: 88, Rule Tier none yet: 1, measured Tier 3: 5.
+Linked at each Tier: Rule Tier 1: 43, Rule Tier none yet: 1, measured Tier 3: 5.
 
 Tier 3 links on heuristics that shipped, each with the Results page that is its evidence:
 
 - [`goo-position-and-wash`](2026-10-26-219-goo-fight-position-and-wash.md): `Playbook.Goo.meetRange`, `Playbook.Goo.washRange`
 - [`outpaced-by-a-fast-enemy`](2026-10-26-219-no-outrunning-fast-enemies.md): `Fight.OUTPACED_RANGE`, `Fight.OUTPACED_STAIRS`
 - [`piranha-leave-budget`](2026-10-26-219-piranha-water.md): `Fight.LEAVES`
-
-<!-- links:end -->
 
 The one Rule link at Tier "none yet" is `Descend.SEARCHES` to `hidden-exit-search`, whose Rule has no test yet.
 
