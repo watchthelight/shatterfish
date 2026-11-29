@@ -118,7 +118,7 @@ Columns: share of Runs holding it. "Before 5" n=86, "Goo floor" n=28 (includes t
 | Seeds | n/a | n/a | 97/114 (85%) | n/a | No. No planting or throwing of seeds. |
 | Stones that are not throwing stones | n/a | n/a | 79/114 (69%) | n/a | Partly. Thrown stones were merged (+12 per 480); inventory stones as an item are not used. |
 | Bombs | n/a | n/a | 3/114 (3%) | n/a | No. Pool too small. |
-| Food in pack while starving at the end | n/a | n/a | 4/114 (4%) | n/a | Yes, `Eat.java`, but the fight Policy sits ahead of eat in the order (`Brain.java:74-92`), so a fight in progress never eats. 15/114 (13%) held food while hungry or starving. |
+| Food in pack while starving at the end | n/a | n/a | 4/114 (4%) | n/a | Yes, `Eat.java`, but the fight Policy sits ahead of eat in the order (the policy list in `Brain.java`), so a fight in progress never eats. 15/114 (13%) held food while hungry or starving. |
 | Starving at the end | n/a | 13/28 | 34/114 (30%) | 87/126 (69%) | Confounded by Run length: winners play longer and finish starving more often. Use "when did it start", not "was it starving at the end". |
 | Unequipped heavier armour | n/a | n/a | 23/114 (20%) | 52/126 (41%) | Partly. `Equip.java` handles armour; the 23 are presumably strength or unknown-status blocks (not checked). |
 | Any spare melee weapon | n/a | n/a | 61/114 (54%) | n/a | Partly, `Equip.java`. |
@@ -151,7 +151,7 @@ Status is on main at f773638d8. Brain files are under `shatterfish/brain/src/mai
 | Staff, tome, bow, Goo volley | Present | `Zap.java`, `Goo.java` |
 | Rogue cloak | Pending | PR #465 |
 | Other wands | Absent | none in `Zap.java` |
-| Class weapon ability (Duelist lunge) | Absent | `ValidActions.java:84` lists ABILITY; no Policy; needs a target 2 or more cells away and 1 or more charge (`MeleeWeapon.java:107-145`, `Rapier.java:92-111`). Whether the harness executor carries `UseItemAt` with ABILITY is unverified: a grep for "ABILITY" in the harness returned nothing |
+| Class weapon ability (Duelist lunge) | Absent | `ValidActions.java` lists ABILITY; no Policy; needs a target 2 or more cells away and 1 or more charge (`MeleeWeapon.java:107-145`, `Rapier.java:92-111`). Whether the harness executor carries `UseItemAt` with ABILITY is unverified: a grep for "ABILITY" in the harness returned nothing |
 | Warrior seal | Present (automatic) | game side |
 | Drink the waterskin | Absent | no Policy |
 | Spend talent points | Absent | fallback draw only; points from level 2 on (`Talent.java:436`, `Hero.java:398-408`) |

@@ -52,7 +52,7 @@ In the current Run logs, 467 of the 480 Runs hold at least one talents Decision 
 - No talents Decision repeats without a point being spent: each was applied, and no Run holds more than two points in one talent.
 - Every Run that reached depth 7 or deeper spent all five points, so no Run is waiting with a point unspent after the levels that earn them.
 - The Cleric's orders leave out Shield of Light. In the 56 Cleric Runs that took Holy Intuition, the Run logs hold no spell-cast Action at all, so the check that Holy Intuition leaves the Guiding Light cast intact rests on the code (`docs/rules/ui.md`, Cleric row) and not on a cast seen in a log.
-- The Overlay's autoexplore stops at a talents Decision, because `talents` is not on its list (`Autoexplore.java:46`, `:109`); a person then hands the Run back and the Brain spends the point. It cannot stall a Run: it happens once per point, at most five times a Run, and not at all in the Rig.
+- The Overlay's autoexplore stops at a talents Decision, because `talents` is not on its list (the `POLICIES` set and the `Action.Talent` refusal in `Autoexplore.java`); a person then hands the Run back and the Brain spends the point. It cannot stall a Run: it happens once per point, at most five times a Run, and not at all in the Rig.
 
 ## What the table cannot show
 
@@ -60,3 +60,7 @@ In the current Run logs, 467 of the 480 Runs hold at least one talents Decision 
 - It cannot show whether a different order wins more. The orders come from reading what each talent does, not from a search.
 - A Run's gain from a point may come through the Policy that uses the talent (the Mage's wand play, the Cleric's cast) and not from the point itself.
 - The executor's `Talent` Action does not clear `Statistics.qualifiedForRandomVictoryBadge` as the pane's button does (issue #486); this cannot move a Rig number.
+
+## The smoke test's seed
+
+With the talents Policy in play, the Warrior that `SewersRunSmokeTest` played (seed 2713922911738, salt 1014) died on the fourth floor and no longer reached Goo. As that test's own comment asks, the seed was chosen again from the same `standard` set: seed 2189715124036 under salt 1016 (a Warrior that killed Goo in the salt 1000 slice). The first seed tried passed.
