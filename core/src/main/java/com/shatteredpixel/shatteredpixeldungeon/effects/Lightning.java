@@ -147,6 +147,8 @@ public class Lightning extends Group {
 
 		@Override
 		public void update() {
+			// shatterfish-hook:8
+			try { Random.visualBegin();
 			float x2 = (start.x + end.x) / 2 + Random.Float( -4, +4 );
 			float y2 = (start.y + end.y) / 2 + Random.Float( -4, +4 );
 
@@ -161,6 +163,8 @@ public class Lightning extends Group {
 			arc2.scale.x = (float)Math.sqrt( dx * dx + dy * dy ) / arc2.width;
 			arc2.x = x2 - arc2.origin.x;
 			arc2.y = y2 - arc2.origin.x;
+			// shatterfish-hook:8
+			} finally { Random.visualEnd(); }
 		}
 	}
 }
