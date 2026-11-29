@@ -104,7 +104,14 @@ r=$(gone_by "$D" 14)
 if [ "$r" = held ]; then bad "the lock was held past the maximum (10 s) when the probe printed nothing"
 else echo "PASS: the wrapper probe printed nothing: the lock went at the maximum, after $r s"; fi
 
-D=$T/c5; mkdir -p "$D"; echo "ok 999" > "$D/wrappers"; admit "$D"
+D=$T/c4b; mkdir -p "$D"; echo ok > "$D/wrappers"; admit "$D"; : > "$D/wrappers"
+if held_at "$D" 6; then echo "PASS: the probe was readable at the admit and then printed nothing: the lock is held past the minimum"
+else bad "the probe went silent after the admit, yet the lock was released before the maximum"; fi
+r=$(gone_by "$D" 14)
+if [ "$r" = held ]; then bad "the lock was held past the maximum (10 s) when the probe went silent"
+else echo "PASS: the probe went silent after the admit: the lock went at the maximum, after $r s"; fi
+
+D=$T/c5;mkdir -p "$D"; echo "ok 999" > "$D/wrappers"; admit "$D"
 r=$(gone_by "$D" 5)
 if [ "$r" = held ]; then bad "a wrapper alive before the admit held the lock (it is not ours)"
 else echo "PASS: a wrapper alive before the admit does not hold the lock, released after $r s"; fi
