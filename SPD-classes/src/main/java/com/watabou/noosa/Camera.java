@@ -215,8 +215,12 @@ public class Camera extends Gizmo {
 		
 		if ((shakeTime -= Game.elapsed) > 0) {
 			float damping = shakeTime / shakeDuration;
+			// shatterfish-hook:8
+			try { Random.visualBegin();
 			shakeX = Random.Float( -shakeMagX, +shakeMagX ) * damping;
 			shakeY = Random.Float( -shakeMagY, +shakeMagY ) * damping;
+			// shatterfish-hook:8
+			} finally { Random.visualEnd(); }
 		} else {
 			shakeX = 0;
 			shakeY = 0;
