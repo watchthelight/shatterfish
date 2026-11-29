@@ -131,6 +131,10 @@ public final class Tunables {
             "waits the hero walks on toward an enemy that dropped out of view");
     public static final Tunable FIGHT_RECALL_WAITS = policy("fight.recall_waits", "Fight.RECALL_WAITS", 20, 0, 80, 8,
             "waits a sighting of an enemy now out of view still counts toward whether a fight is favourable");
+    public static final Tunable FIGHT_DOORWAY_PACK = policy("fight.doorway_pack", "Fight.DOORWAY_PACK", 2, 2, 5, 1,
+            "awake mobile enemies in view that make a fight a pack to take to a doorway");
+    public static final Tunable FIGHT_DOORWAY_STEPS = policy("fight.doorway_steps", "Fight.DOORWAY_STEPS", 5, 0, 12, 1,
+            "longest walk to a cell few enemies can reach when a pack is closing in");
     public static final Tunable DESCEND_ALLOWANCE = policy("descend.allowance", "Descend.ALLOWANCE", 500, 100, 1500, 100,
             "waits a floor is worth staying on with no guaranteed drop expected on it");
     public static final Tunable DESCEND_PER_DROP = policy("descend.per_drop", "Descend.PER_DROP", 250, 0, 800, 50,
@@ -216,6 +220,8 @@ public final class Tunables {
                 FIGHT_OUTPACED_STAIRS,
                 FIGHT_CHASE_WAITS,
                 FIGHT_RECALL_WAITS,
+                FIGHT_DOORWAY_PACK,
+                FIGHT_DOORWAY_STEPS,
                 DESCEND_ALLOWANCE,
                 DESCEND_PER_DROP,
                 DESCEND_RESTS,
