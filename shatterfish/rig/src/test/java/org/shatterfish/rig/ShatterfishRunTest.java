@@ -133,6 +133,8 @@ class ShatterfishRunTest {
                     // and #219 the step out of water a seen piranha can reach.
                     String why = wait.decision().chosen().why();
                     assertTrue(why.matches("(attack|cornered): .+|(approach|chase) [1-9][0-9]*|chokepoint [0-2]|hold: chokepoint"
+                            // Story 10.52: the step to a doorway and the hold in it (Fight.java:332, :471).
+                            + "|doorway [0-9]+|hold: doorway"
                             + "|hold: no-way|retreat: stairs|retreat [0-9]+|retreat: leave water [0-9]+"), why);
                 }
                 if ("explore".equals(wait.decision().policy())) {
