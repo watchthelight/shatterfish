@@ -30,6 +30,9 @@ L=$SF_STATE/merge.lock; until mkdir "$L" 2>/dev/null; do sleep 30; done; trap 'r
 B=$(gh pr view $P -R $R --json headRefName -q .headRefName); T=$(gh pr view $P -R $R --json title -q .title)
 git fetch -q origin && git reset -q --hard && git checkout -q --detach origin/main || exit 1
 git -c user.name=watchthelight -c user.email=admin@watchthelight.org merge --no-ff -q "origin/$B" -m "Merge #$P: $T" || { echo "MERGE-CONFLICT$P"; git diff --name-only --diff-filter=U; git merge --abort; exit 1; }
+# The local gate is a Gradle job like any other, so it waits for room on the machine first.
+# It tries for the gate's lock every second and so goes ahead of measurements and tests.
+SF_GATE_LOCK_POLL=1 sh "$SF_TOOLS/gradle-gate.sh"
 G=0
 ./gradlew -q --max-workers=2 assemble testClasses :api:test :brain:test :overlay:test -Pshatterfish.testForks=1 --console=plain > "$SF_STATE/m$P.log" 2>&1 || G=1
 if [ $G = 1 ]; then
