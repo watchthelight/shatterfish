@@ -8,7 +8,7 @@ worth of content edited the same lines (issue #489):
 * the Rows column of ``rules/index.md``, built here from the page each entry links
   (``RulesIndexCountTest`` holds that the cell is the placeholder, never a typed number);
 * the dated pages of ``results/index.md`` that its curated table does not link, built here from the
-  folder, as ``ideas_index.py`` does for ideas (``ResultsIndexTest`` holds the wiring).
+  folder, as ``ideas_index.py`` does for ideas (``BuiltRegistersTest`` holds the wiring).
 
 Writing them at build time means no committed copy can drift and no two pull requests edit a common line.
 """
@@ -35,7 +35,7 @@ def heuristics_summary(markdown: str) -> str:
     begin = markdown.find(HEURISTICS_BEGIN)
     end = markdown.find(HEURISTICS_END)
     if begin < 0 or end < begin:
-        return "Heuristics found: unknown (the page has no heuristics markers)."
+        raise ValueError("brain-rules.md has no heuristics:begin and heuristics:end markers, so the counts cannot be built")
     found = rule = lore = measured = unlinked = 0
     for line in markdown[begin:end].splitlines():
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
@@ -51,6 +51,8 @@ def heuristics_summary(markdown: str) -> str:
             lore += 1
         else:
             measured += 1
+    if found == 0 or found != rule + lore + measured + unlinked:
+        raise ValueError(f"the heuristics table has {found} rows and the categories add up to {rule + lore + measured + unlinked}")
     return (
         f"Heuristics found: {found}. Linked to a Rule: {rule}. Linked to a Lore claim: {lore}. "
         f"Linked to a measurement (Tier 3 unless the row says 2): {measured}. Unlinked: {unlinked}."
@@ -97,9 +99,13 @@ def on_page_markdown(markdown, page, config, files):
     name = page.file.src_uri.replace("\\", "/")
     docs = Path(config["docs_dir"])
     if name == "brain-rules.md":
+        if HEURISTICS_MARKER not in markdown:
+            raise ValueError("brain-rules.md has no " + HEURISTICS_MARKER + " marker")
         return markdown.replace(HEURISTICS_MARKER, heuristics_summary(markdown))
     if name == "rules/index.md":
         return rules_index(markdown, docs / "rules")
     if name == "results/index.md":
+        if RESULTS_MARKER not in markdown:
+            raise ValueError("results/index.md has no " + RESULTS_MARKER + " marker")
         return markdown.replace(RESULTS_MARKER, results_list(markdown, docs / "results"))
     return markdown
