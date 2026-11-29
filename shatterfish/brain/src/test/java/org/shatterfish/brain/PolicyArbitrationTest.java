@@ -32,7 +32,7 @@ class PolicyArbitrationTest {
         RunLog.Decision decision = decided.decision();
         assertEquals("answer-prompt", decision.policy());
         assertTrue(decision.goal().contains("prompt"), decision.goal());
-        assertEquals(List.of("answer-prompt", "escape", "heal", "douse", "zap", "pack", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "tengu", "descend", "explore", "plunge", "fallback"), brain().policies());
+        // The order of all the Policies is PolicyOrderTest's, held there one line per Policy (issue #489).
     }
 
     @Test

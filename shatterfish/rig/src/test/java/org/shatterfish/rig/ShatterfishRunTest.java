@@ -31,6 +31,72 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ShatterfishRunTest {
 
+    /** The names of the Policies any Brain model arbitrates, from the Brain, so a new Policy is not a typed name here (issue #489). */
+    private static final java.util.Set<String> POLICY_NAMES = java.util.Arrays.stream(org.shatterfish.brain.Brain.Model.values())
+            .flatMap(model -> org.shatterfish.brain.Brain.policyNames(model).stream()).collect(java.util.stream.Collectors.toSet());
+
+    /** A reason in the shape the Decision log asks of every reason: a lower-case word, then ": " and a value, or a space and a number. */
+    private static final java.util.regex.Pattern LABEL = java.util.regex.Pattern.compile("^[a-z-]+(: .+| [0-9/]+)?$");
+
+    private static final java.util.regex.Pattern LITERAL = java.util.regex.Pattern.compile("\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
+
+    /**
+     * The string literals of the fight Policy's source, outside comments. A reason the fight Policy gives is one of
+     * them, or one of them followed by a value, so the test reads the reasons from the code and a new reason is not a
+     * typed alternative that the next story must add here (issue #489). The shape is still held by {@link #LABEL}.
+     */
+    private static final List<String> FIGHT_LITERALS = fightLiterals();
+
+    private static List<String> fightLiterals() {
+        try {
+            String source = Files.readString(SeedSetsTest.ROOT.resolve("shatterfish/brain/src/main/java/org/shatterfish/brain/Fight.java"),
+                    StandardCharsets.UTF_8);
+            source = source.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ");
+            java.util.regex.Matcher matcher = LITERAL.matcher(source);
+            List<String> literals = new java.util.ArrayList<>();
+            while (matcher.find()) {
+                literals.add(matcher.group(1));
+            }
+            return literals;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** Whether {@code why} is a reason the fight Policy's source can give: a literal, or a literal ending in ": " or a space plus its value. */
+    static boolean isFightReason(String why, List<String> literals) {
+        if (!LABEL.matcher(why).matches()) {
+            return false;
+        }
+        for (String literal : literals) {
+            if (why.equals(literal)) {
+                return true;
+            }
+            if (literal.endsWith(": ") && why.startsWith(literal) && why.length() > literal.length()) {
+                return true;
+            }
+            String counted = literal.endsWith(" ") ? literal : literal + " ";
+            if (!literal.endsWith(": ") && !literal.isEmpty() && why.startsWith(counted)
+                    && why.substring(counted.length()).matches("[0-9]+")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    @DisplayName("a fight reason is a label that the fight Policy's source can give, and the check refuses one it cannot")
+    void fight_reasons_come_from_the_source() {
+        for (String reason : List.of("attack: Rat", "approach 3", "chase 4", "chokepoint 1", "hold: chokepoint", "hold: doorway",
+                "doorway 2", "hold: no-way", "retreat: stairs", "retreat 5", "retreat: leave water 3", "cornered: sealed")) {
+            assertTrue(isFightReason(reason, FIGHT_LITERALS), reason + " is a reason the source gives");
+        }
+        assertFalse(isFightReason("dance: wildly", FIGHT_LITERALS), "a reason the source cannot give fails");
+        assertFalse(isFightReason("approach many", FIGHT_LITERALS), "a prefix with no number after it fails");
+        assertFalse(isFightReason("Attack the rat", FIGHT_LITERALS), "a sentence is not a label");
+        assertFalse(isFightReason("attack: Rat", List.of("approach ")), "the literals decide: with none that fits, nothing passes");
+    }
+
     @Test
     @DisplayName("every wait the Brain serves is logged with its Decision and Belief, and the log replays")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -63,8 +129,8 @@ class ShatterfishRunTest {
                     log.getFileName() + " ended " + cause + ": " + read.end().detail());
             for (RunLog.Wait wait : read.waits()) {
                 assertNotNull(wait.decision(), "a Brain's wait says why: " + log.getFileName() + " at " + wait.k());
-                assertTrue(List.of("answer-prompt", "escape", "heal", "douse", "zap", "pack", "shoot", "ranged", "fight", "eat", "test-item", "pick-up", "open-chest", "equip", "descend", "explore", "fallback")
-                        .contains(wait.decision().policy()), wait.decision().policy());
+                // Every Policy some Brain has: the order is PolicyOrderTest's, so no list of names is typed here (issue #489).
+                assertTrue(POLICY_NAMES.contains(wait.decision().policy()), wait.decision().policy());
                 // Story 4.10: a test-item wait drinks or reads the appearance its reason names,
                 // plainly, or Steps toward the cell it tests on, or out of its own fire or gas, or
                 // rests after a test.
@@ -132,8 +198,7 @@ class ShatterfishRunTest {
                     // its reason names which; issue #174 adds the chase of an enemy that dropped out of view,
                     // and #219 the step out of water a seen piranha can reach.
                     String why = wait.decision().chosen().why();
-                    assertTrue(why.matches("(attack|cornered): .+|(approach|chase) [1-9][0-9]*|chokepoint [0-2]|hold: chokepoint"
-                            + "|hold: no-way|retreat: stairs|retreat [0-9]+|retreat: leave water [0-9]+"), why);
+                    assertTrue(isFightReason(why, FIGHT_LITERALS), why);
                 }
                 if ("explore".equals(wait.decision().policy())) {
                     explored++;
