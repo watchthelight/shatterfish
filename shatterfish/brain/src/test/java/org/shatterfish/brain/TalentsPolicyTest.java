@@ -142,4 +142,38 @@ class TalentsPolicyTest {
                 "#######", "#.@.r.#", "#######"), tierOne(0, 0, 0, 0), List.of(1, 0, 0, 0));
         assertEquals("talents", decide(screen).decision().policy());
     }
+
+    @Test
+    @DisplayName("a point is not spent while a Prompt is up, even if a Talent Action were offered with it")
+    void not_while_a_prompt_is_up() {
+        Observation asked = Screens.asked(org.shatterfish.api.HeroClass.WARRIOR,
+                org.shatterfish.api.PromptKind.OTHER, "Are you sure?", List.of("Yes"), List.of());
+        HeroSection hero = asked.hero();
+        HeroSection changed = new HeroSection(hero.cell(), hero.name(), hero.subclass(), hero.ability(), hero.level(),
+                hero.exp(), hero.expToLevel(), hero.hp(), hero.ht(), hero.shield(), hero.strength(), hero.strengthBonus(),
+                hero.gold(), hero.energy(), hero.hunger(), hero.buffs(), tierOne(0, 0, 0, 0), List.of(1, 0, 0, 0),
+                hero.quickslots());
+        // The valid set never offers a Talent beside a Prompt, so the set is written by hand: the guard in
+        // Talents.enters is what keeps a Prompt's turn out of the Policy, and this holds it on its own.
+        Observation screen = new Observation(asked.header(), asked.map(), asked.actors(), changed, asked.inventory(),
+                asked.journal(), asked.log(), new ActionsSection(List.of(new Action.Talent("Iron Will"))), asked.prompt());
+        assertFalse(new Talents().enters(screen, Memory.START));
+        assertTrue(new Talents().enters(new Observation(room(tierOne(0, 0, 0, 0), List.of(1, 0, 0, 0)).header(),
+                screen.map(), screen.actors(), changed, screen.inventory(), screen.journal(), screen.log(),
+                screen.actions(), org.shatterfish.api.PromptSection.NONE), Memory.START),
+                "the same set with no Prompt up is entered");
+    }
+
+    @Test
+    @DisplayName("a second-tier talent of a first-tier name is not taken from a first-tier point")
+    void a_tier_two_talent_with_a_tier_one_name_is_left_alone() {
+        List<TalentView> talents = List.of(new TalentView(2, "Iron Will", 0), new TalentView(1, "Provoked Anger", 2),
+                new TalentView(1, "Hearty Meal", 2), new TalentView(1, "Veteran's Intuition", 0));
+        Observation made = room(talents, List.of(1, 0, 0, 0));
+        // The set is written by hand, so that the Talent Action for the tier-2 title is offered whatever the set builder does.
+        Observation screen = new Observation(made.header(), made.map(), made.actors(), made.hero(), made.inventory(),
+                made.journal(), made.log(), new ActionsSection(List.of(new Action.Talent("Iron Will"))), made.prompt());
+        assertFalse(new Talents().enters(screen, Memory.START),
+                "Iron Will at tier 2 is not the first-tier talent the order names");
+    }
 }

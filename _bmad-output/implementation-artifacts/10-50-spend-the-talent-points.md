@@ -2,7 +2,7 @@
 title: 'Story 10.50: Spend the first-tier talent points'
 type: 'feature'
 created: '2026-11-09'
-status: 'in-progress'
+status: 'review'
 baseline_commit: '54fc50eaf'
 review_loop_iteration: 0
 context: []
@@ -75,9 +75,14 @@ The citations are in the Javadoc of `Talents`.
 ## Tests
 
 - `TalentsPolicyTest` (brain): fails on main (5 of its tests fail without the registration in `Brain.policies()`).
+- `TalentsPolicyTest` also holds the two guards of `Talents.enters` on their own: a Talent Action offered beside a Prompt, and a second-tier talent that carries a first-tier name.
+- `TalentOrdersTest` (harness): every name in an order is a first-tier `Talent.title()` of exactly one class, none holds more than two points, and Shield of Light is in no order.
+- `TalentActionTimeTest` (harness): across a Talent Action, in every class, the clock and the hero's pending action are as they were and one point moved.
 - `PolicyArbitrationTest`, `ShatterfishRunTest`: the Policy list.
 - `CoachLineTest`: the sentence for `talents/talent`.
 
 ## Outcome
 
-Pending the measurement.
+Kept. Two ALL-40 slices (salts 1000 and 3000, 480 Runs a side), baseline `0b6c9c8d4`: reach depth 5 315 to 351 of 480, reach depth 6 261 to 295, Goo kills 272 to 301, reach depth 10 0 on both sides. The worst class is the Warrior, -3 of 80 on reach depth 5 and -2 on Goo kills, inside the keep rule's 8. The Cleric (+16, +13), the Mage (+14, +8) and the Rogue (+8, +6) gain most. 467 of the 480 current Runs hold a talents Decision, 2011 points in all, none refused, none past two in a talent. Page: `docs/results/2026-11-28-10-50-spend-the-talent-points.md`.
+
+The fairness review found no information-parity violation. Its findings 1, 2, 3, 5 and 6 are fixed in this pull request (a harness test that holds the orders to the game's titles, a harness test that a Talent Action takes no game time, the two guard tests, per-talent rows with citations in `docs/rules/ui.md`, and the corrected citations on the death-audit page). Finding 4 (the executor does not clear `Statistics.qualifiedForRandomVictoryBadge` as the pane's button does) is issue #486. Hook 11 does not double-record the executor's spend: `Hooks.heroInput` is set only in HUMAN mode, where the Brain's executor does not run. Autoexplore stops at a talents Decision (`Autoexplore.java:46`, `:109`); that costs one hand-back per point in the Overlay and cannot stall a Run.

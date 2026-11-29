@@ -143,7 +143,7 @@ Status is on main at f773638d8. Brain files are under `shatterfish/brain/src/mai
 | Capability | Status | Where |
 |---|---|---|
 | Melee fight, retreat, dodge | Present | `Fight.java` (reasons retreat, cornered, attack, dodge, approach, hold) |
-| Fighting at a chokepoint or door | Partial | one "chokepoint" reason in 2,265 loss decisions; no door use. Doors close on leave (`Door.java:45-54`), block sight (`Terrain.java:90-91`), and monsters open them, so a door is a corridor, not a wall |
+| Fighting at a chokepoint or door | Partial | one "chokepoint" reason in 2,265 loss decisions; no door use. Doors close on leave (`Door.java:45-54`), block sight (`Terrain.java:90-91`), and a monster that walks onto a door cell opens it, because every walking character's step is a press of its cell (`Level.java:1225-1226`) and a press of a closed door opens it (`Level.java:1271-1272`), so a door is a corridor, not a wall |
 | Throw missiles | Present | `Ranged.java`, `Missiles.java` |
 | Throw stones | Present (merged) | `Ranged.java` |
 | Throw potions or bombs | Absent | no Policy; Action exists (`UseItemAt`) |
@@ -162,11 +162,11 @@ Status is on main at f773638d8. Brain files are under `shatterfish/brain/src/mai
 | Wear rings | Absent | none |
 | Open chests | Present | `Chests.java` |
 | Unlock iron-key vault doors | Absent | `Descend.java` unlocks only the boss exit; sewer floors have 1 or 2 special rooms (`SewerLevel.java:95-99`, `SpecialRoom.java:82-178`) |
-| Magic Well of Health | Absent | `Explore` treats the well as not walkable; its water cures, uncurses, satisfies hunger and sets HP to full (`WaterOfHealth.java`, read by me) |
-| Alchemy pot | Absent | a laboratory is forced on depth 3 or 4; three seeds brew a potion at no cost (`Potion.java:503-529`) |
+| Magic Well of Health | Absent | `Explore` treats the well as not walkable; its water cures, uncurses, satisfies hunger and sets HP to full (`WaterOfHealth.java:51-77`) |
+| Alchemy pot | Absent | a laboratory is made on depth 3 or 4 of each floor set (always on 4 when depth 3 did not roll one: `Dungeon.java:589-597`, `SpecialRoom.java:134-138`, `SpecialRoom.java:165-168`); three seeds brew a potion at no cost (`Potion.java:503-529`) |
 | Intentional search | Present | `Explore.java`, `Descend.java` |
 | Shop | Not applicable | shops start at depth 6 |
-| Subclass choice | Present | `Answers.java`, but Tengu is depth 10 (`Tengu.java:214-216`) so it is out of range |
+| Subclass choice | Present | `Answers.java`, but Tengu's floor is depth 10 (`Dungeon.java:441-442` makes depths 5, 10, 15, 20 and 25 boss floors, and `Dungeon.java:320-321` builds `PrisonBossLevel` for depth 10; the mask that comes with the choice drops at `Tengu.java:214-216`) so it is out of range |
 | Talk to or sacrifice at NPCs and altars | Absent | `Interact` is emitted only by the fallback draw |
 
 ## Ranked opportunities
@@ -202,7 +202,7 @@ Sum of the top 8 before overlap: +42; after discounting overlap between ranks 1 
 - One slice of 240 Runs, one salt block. Rank-order is more trustworthy than the point estimates.
 - HP traces use sparse debug records; "damage by decision" is the damage between two records, not the damage of a single turn.
 - Dew heals about 2 HP per drop at HT 35 to 45; whether dew drinking buys a won fight depends on timing, which this slice cannot show.
-- Wand charges are hidden until identified.
+- A wand's charges are shown as `?/max` until its charge is known, and not at all while its level is unknown (`Wand.java:338-344`).
 - The per-class "primary cause" is a label by fight-start state, not a causal test.
 
 ## Appendix: every loss
