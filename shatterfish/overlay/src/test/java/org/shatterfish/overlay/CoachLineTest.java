@@ -51,6 +51,7 @@ class CoachLineTest {
             Map.entry("escape/finish", "finish: rat"),
             Map.entry("heal/heal", "heal 12/30"),
             Map.entry("heal/gamble", "gamble indigo potion 170/1000"),
+            Map.entry("talents/talent", "talent: Iron Will"),
             Map.entry("drink/fight", "drink 6/20 +10 fight"),
             Map.entry("drink/calm", "drink 8/20 +10 calm"),
             Map.entry("douse/douse/water", "douse: water"),

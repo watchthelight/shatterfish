@@ -76,7 +76,7 @@ records where the code contradicted the bootstrap prompt.
 | [Upgrades](upgrades.md) | 10 | What a scroll of upgrade adds to a weapon, an armour, a wand and a ring, the strength it asks, and what reading it onto an item whose level or curse is not shown costs. |
 | [Random numbers and seeding](rng.md) | 24 | The generator stack, what the seed fixes, what runs on the unseeded base generator, and every other source of nondeterminism found. |
 | [Buffs, status effects and blobs](buffs.md) | 30 | How buffs reach the HUD, what each vision buff does, hunger, food and regeneration, the potion of healing, dangerous effects with their numbers, gas and fire visibility. |
-| [UI toolkit and layout](ui.md) | 48 | UI pixels and `defaultZoom`, the full desktop layout with its sizes, `Chrome` types, text sizes, default key bindings, the camera offset, what an overlay can reach. |
+| [UI toolkit and layout](ui.md) | 55 | UI pixels and `defaultZoom`, the full desktop layout with its sizes, `Chrome` types, text sizes, default key bindings, the camera offset, what an overlay can reach. |
 | [Save, score, win and profiles](save-score-win.md) | 26 | `Bundle` saves, slots and save paths, the score formula, what a Win is, ascension, the class list, challenges, cross-run state. |
 | [Text, assets, changelog and build](text-assets.md) | 24 | `Messages` key derivation, the journal documents, the changelog, version constants, the Gradle modules and toolchain. |
 | [Pick-up, missiles and dew](pickup.md) | 17 | What taking a heap costs, where a thrown weapon lands and breaks, how the waterskin takes dew, tall grass and its dew, and what the valued consumables do. |

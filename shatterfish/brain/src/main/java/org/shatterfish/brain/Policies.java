@@ -165,7 +165,9 @@ final class Policies {
                 java.util.Map<Action, List<RunLog.Term>> termsOf = new java.util.HashMap<>();
                 // Never an item use -- eating among them, which is the eat Policy's (story 4.9) --
                 // unless item uses are all the screen offers: a Run is not ended for want of one.
-                List<Action> drawn = offered.stream().filter(action -> !usesItem(action)).toList();
+                // Nor a talent (story 10.50): the talents Policy spends the first tier in its order, and a point drawn at
+                // random can add a second aimed spell to the Cleric's tome, which stops its cast (Zap.onlyGuidingLight).
+                List<Action> drawn = offered.stream().filter(action -> !usesItem(action) && !(action instanceof Action.Talent)).toList();
                 if (tunables.getInt(org.shatterfish.api.Tunables.LARDER_FALLBACK_RESTS) == 0
                         && observation.hero().hunger() != org.shatterfish.api.Hunger.NONE && Larder.food(observation) == 0) {
                     List<Action> still = drawn.stream().filter(action -> !(action instanceof Action.Rest)).toList();
