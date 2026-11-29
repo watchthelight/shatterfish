@@ -235,35 +235,12 @@ class EquipPolicyTest {
         assertNull(choose(pack(1, 12, List.of(unknown(ItemKind.WEAPON, "blazing shortsword")), WORN_SWORD)));
     }
 
-    /** Play before story 10.55: no horizon past the scrolls already read, and a glyph-named spare never worn. */
+    /** Play before story 10.55: a glyph-named spare never worn. */
     private static final Equip BEFORE_10_55 = new Equip(new Evaluation(Screens.WEIGHTS), Screens.CODEX,
-            org.shatterfish.api.Tunables.Vector.REFERENCE.with(java.util.Map.of("equip.horizon", 0L, "equip.good_glyph", 0L)));
+            org.shatterfish.api.Tunables.Vector.REFERENCE.with(java.util.Map.of("equip.good_glyph", 0L)));
 
     private static RunLog.Choice choose(Equip equip, Observation observation) {
         return equip.choose(observation, Memory.START, observation.actions().actions(), Stream.at(1, 1));
-    }
-
-    @Test
-    @DisplayName("a leather spare is worn over cloth with one scroll in it, while scrolls are still expected (10.55)")
-    void horizon_wears_the_heavier_armour_over_lightly_upgraded_cloth() {
-        ItemView leather = unknown(ItemKind.ARMOR, "leather armor");
-        Observation screen = pack(3, 11, List.of(leather), armourAt("cloth armor", EquipSlot.ARMOR, 1));
-        assertEquals("wear: leather armor", choose(screen).why(),
-                "leather +2 (2 to 8, 11 asked) against cloth +3 (3 to 5): the scroll to come is worth more in the leather");
-        assertNull(choose(BEFORE_10_55, screen), "the control, play before the story: cloth +1 as it stands beats a leather of level 0");
-        assertNull(choose(pack(6, 11, List.of(leather), armourAt("cloth armor", EquipSlot.ARMOR, 1))),
-                "past equip.horizon_floors no more scrolls are expected, and the cloth keeps what it was given");
-        assertNull(choose(pack(3, 11, List.of(leather), armourAt("cloth armor", EquipSlot.ARMOR, 2))),
-                "with two scrolls sunk in the cloth the leather only draws level with it");
-        assertNull(choose(pack(3, 10, List.of(leather), armourAt("cloth armor", EquipSlot.ARMOR, 1))),
-                "a point short of the strength it asks at +2 the leather is no better");
-    }
-
-    @Test
-    @DisplayName("the leather just put on over upgraded cloth is not swapped back for the cloth (10.55)")
-    void horizon_does_not_ping_pong() {
-        ItemView wornLeather = Screens.gear(ItemKind.ARMOR, "leather armor", EquipSlot.ARMOR, true, false);
-        assertNull(choose(pack(3, 11, List.of(armourAt("cloth armor", EquipSlot.NONE, 1)), wornLeather)));
     }
 
     @Test

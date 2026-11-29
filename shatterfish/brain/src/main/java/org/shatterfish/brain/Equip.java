@@ -131,17 +131,13 @@ final class Equip implements Policy {
         // Before a scroll of upgrade has been read onto the worn armour (its level shows 0 or is hidden, which is
         // how a piece put on from the pack looks), both pieces are weighed at the level the scrolls to come will give
         // the one that is put on (story 10.47, PROJECTED_UPGRADES). Weighing a hidden-level worn piece at its level 0
-        // instead made the Policy put the cloth and the leather on in turn. Once scrolls have been read onto it, the
-        // scrolls still to come are the horizon's (story 10.55): the ones already read are sunk in the worn piece, the
-        // ones to come go into whichever is worn, so both are weighed that many levels higher.
+        // instead made the Policy put the cloth and the leather on in turn.
         if (gear.kind() == ItemKind.ARMOR && wornPiece != null) {
             Piece wornBase = gear(worn.name());
             Piece itemBase = base(item);
-            int ahead = worn.visiblyUpgraded() == 0 ? PROJECTED_UPGRADES : horizon(observation);
-            if (wornBase != null && itemBase != null && ahead > 0) {
-                int spent = Math.max(0, worn.visiblyUpgraded());
-                wornPiece = wornBase.atLevel(spent + ahead);
-                candidate = itemBase.atLevel(ahead + (item.levelKnown() ? Math.max(0, item.visiblyUpgraded()) : 0));
+            if (wornBase != null && itemBase != null && worn.visiblyUpgraded() == 0) {
+                wornPiece = wornBase.atLevel(PROJECTED_UPGRADES);
+                candidate = itemBase.atLevel(PROJECTED_UPGRADES + (item.levelKnown() ? Math.max(0, item.visiblyUpgraded()) : 0));
             }
         }
         long now = worn == null || wornPiece == null ? 0 : worth(wornPiece, strength);
@@ -150,17 +146,6 @@ final class Equip implements Policy {
             gain = Math.addExact(gain, Math.round(SafeTest.curseChance(gear.kind()) * evaluation.cursed()));
         }
         return Math.addExact(gain, evaluation.turns(worn == null ? 1 : 2));
-    }
-
-    /**
-     * The scrolls of upgrade still to come that a worn armour already upgraded is weighed ahead by (story 10.55): the
-     * {@code equip.horizon} while the hero is on a floor at or above {@code equip.horizon_floors}, else none, since
-     * the scrolls found on the floors that follow are few (the worn armour's mean level rose by 0.5 from depth 5 to 8
-     * in the 145 Runs of docs/ideas/2026-11-12-what-loses-on-depths-6-to-8.md).
-     */
-    int horizon(Observation observation) {
-        return observation.header().depth() <= tunables.getInt(org.shatterfish.api.Tunables.EQUIP_HORIZON_FLOORS)
-                ? tunables.getInt(org.shatterfish.api.Tunables.EQUIP_HORIZON) : 0;
     }
 
     /**
@@ -206,20 +191,8 @@ final class Equip implements Policy {
      */
     static final int PROJECTED_UPGRADES = 2;
 
-    /**
-     * The scrolls of upgrade still expected, by which a worn armour that has had some is weighed against a spare
-     * (story 10.55, tunable {@code equip.horizon}): the ones already read are in the worn piece and cannot be moved,
-     * the ones to come go into whichever is worn. 0 weighs the worn piece as it stands, as before.
-     */
-    @Heuristic("armour-horizon")
-    static final int HORIZON = 2;
-
-    /** The deepest floor on which {@link #HORIZON} applies (tunable {@code equip.horizon_floors}). */
-    @Heuristic("armour-horizon")
-    static final int HORIZON_FLOORS = 5;
-
     /** Whether a spare armour whose name shows a glyph is worn like a plain one (tunable {@code equip.good_glyph}). */
-    @Heuristic("armour-horizon")
+    @Heuristic("armour-glyph")
     static final int GOOD_GLYPH = 1;
 
     /**

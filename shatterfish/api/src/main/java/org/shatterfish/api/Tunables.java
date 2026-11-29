@@ -186,10 +186,6 @@ public final class Tunables {
             "most steps walked on a spent floor to tall grass that may drop dew while the waterskin is not full: 0 never");
     public static final Tunable EXPLORE_GRASS_SKIN_BELOW = policy("explore.grass_skin_below", "Explore.GRASS_SKIN_BELOW", 0, 0, 20, 4,
             "equally short ways break toward tall grass while the waterskin shows less than this of its 20: 0 never");
-    public static final Tunable EQUIP_HORIZON = policy("equip.horizon", "Equip.HORIZON", 2, 0, 4, 1,
-            "scrolls of upgrade still expected when an upgraded worn armour is weighed against a spare: 0 weighs it as it stands");
-    public static final Tunable EQUIP_HORIZON_FLOORS = policy("equip.horizon_floors", "Equip.HORIZON_FLOORS", 5, 0, 12, 1,
-            "deepest floor on which the horizon is applied: below it no more scrolls are expected");
     public static final Tunable EQUIP_GOOD_GLYPH = policy("equip.good_glyph", "Equip.GOOD_GLYPH", 1, 0, 1, 1,
             "a spare armour whose name shows a glyph, so cannot be cursed, is worn like a plain one: 0 never wears it");
 
@@ -249,8 +245,6 @@ public final class Tunables {
                 RANGED_MIN_DAMAGE,
                 DESCEND_TRAMPLE_REACH,
                 EXPLORE_GRASS_SKIN_BELOW,
-                EQUIP_HORIZON,
-                EQUIP_HORIZON_FLOORS,
                 EQUIP_GOOD_GLYPH));
         found.sort(java.util.Comparator.comparing(Tunable::name));
         for (int i = 1; i < found.size(); i++) {

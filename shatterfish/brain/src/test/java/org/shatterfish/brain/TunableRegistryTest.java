@@ -92,9 +92,7 @@ class TunableRegistryTest {
         BEFORE.put("ranged.min_damage_per_mille", 0L);
         BEFORE.put("descend.trample_reach", 0L);
         BEFORE.put("explore.grass_skin_below", 0L);
-        // Story 10.55: the armour horizon and the good-glyph spare, each new.
-        BEFORE.put("equip.horizon", 2L);
-        BEFORE.put("equip.horizon_floors", 5L);
+        // Story 10.55: the good-glyph spare, new.
         BEFORE.put("equip.good_glyph", 1L);
     }
 

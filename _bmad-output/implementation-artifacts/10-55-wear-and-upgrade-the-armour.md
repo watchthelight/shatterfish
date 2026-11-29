@@ -2,7 +2,7 @@
 title: 'Story 10.55: Wear and upgrade the armour worth keeping'
 type: 'feature'
 created: '2026-11-12'
-status: 'in-review'
+status: 'not-kept'
 baseline_commit: '0b6c9c8d4'
 review_loop_iteration: 0
 context: []
@@ -64,4 +64,41 @@ the Equip Policy's own arithmetic (`Equip.gain`, `Equip.armourAbsorbed`) on the 
 
 ## Outcome
 
-To be written after the measurement.
+Not kept. Nothing of the play code merges; the code stays on this branch, unmerged. Full numbers and the reasoning are
+on `docs/results/2026-11-29-10-55-wear-and-upgrade-the-armour.md` (docs-only branch).
+
+Two measurements on the standard set, all classes, 40 per class, salts 1000 and 3000, baseline 0b6c9c8d4 (480 Runs a side):
+
+| Variant | reach depth 5 | Goo kills | Worst class (of 80) |
+|---|---:|---:|---|
+| Both levers (`equip.horizon` 2 for floors up to 5, `equip.good_glyph` 1) | 315 to 301 | 272 to 261 | Duelist reach d5 56 to 50 |
+| Glyph lever alone (c55b) | 315 to 316 | 272 to 273 | Cleric Goo 37 to 36 |
+
+The first fails the keep rule. The glyph-only ablation (the only one run, per the coordinator's limit) is harmless on
+depths 1 to 5.
+
+### Step 1 table (glyph-only, c55b, current against baseline)
+
+The rule fired when the chosen Decision of a Run was a `wear:` of an armour whose name shows a glyph.
+
+| class | Runs | rule fired | reach d6 | reach d7 | reach d8 | reach d9 | better/equal/worse by deepest depth |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| WARRIOR | 80 | 2 | 55/55 | 28/28 | 6/6 | 0/0 | 0/79/1 |
+| MAGE | 80 | 4 | 40/42 | 26/28 | 6/9 | 0/1 | 3/76/1 |
+| ROGUE | 80 | 1 | 38/38 | 21/21 | 5/5 | 0/0 | 0/80/0 |
+| HUNTRESS | 80 | 0 | 43/43 | 30/30 | 6/6 | 0/0 | 0/80/0 |
+| DUELIST | 80 | 0 | 48/48 | 25/25 | 4/4 | 0/0 | 0/80/0 |
+| CLERIC | 80 | 1 | 37/36 | 16/16 | 4/4 | 0/0 | 0/79/1 |
+| pooled | 480 | 8 | 261/262 | 146/148 | 31/34 | 0/1 | 3/474/3 |
+
+(cells are baseline/current; the deepest depth is the `depth` of each Run's ending record.)
+
+### Gate for spending a confirmation run (set 2026-11-29, after the first table, by the coordinator)
+
+The rule fires in at least 10% of current Runs (48 of 480) AND (reach depth 7 is up by at least 10 of 480, OR better
+pairs minus worse pairs is at least +10). Reason: a lever that fires in fewer Runs cannot move a pooled column, and +10
+is about one and a half standard deviations of the pair difference at the Brain's tie rate; it is a bar for spending a
+95-minute confirmation, not for keeping. Set after the first table, so it is written here with its reason (E7 lesson).
+
+Result: fired in 8 of 480 (1.7%), reach depth 7 up by 2, pairs +3 and -3 (difference 0). Gate not met: no
+confirmation run, no code PR.
