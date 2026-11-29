@@ -65,7 +65,11 @@ final class Drink implements Policy {
         this.goo = goo;
         this.tengu = tengu;
         this.tunables = tunables;
+        this.eat = new Eat(knowledge);
     }
+
+    /** The eat Policy, asked whether a meal is due before a drink is taken. */
+    private final Eat eat;
 
     @Override
     public String name() {
@@ -97,6 +101,10 @@ final class Drink implements Policy {
         }
         Action drink = Dew.drink(observation, offered);
         if (drink == null) {
+            return null;
+        }
+        // A hungry hero with food eats first: the meal is never left to wait behind a drink (the starvation regression).
+        if (eat.enters(observation, memory) && !eat.ranked(observation, memory, offered, stream).isEmpty()) {
             return null;
         }
         String why = "drink " + hero.hp() + "/" + hero.ht() + " +" + gain;

@@ -87,6 +87,19 @@ class DrinkPolicyTest {
     }
 
     @Test
+    @DisplayName("a hungry hero with food on a calm screen eats first, where the drink Policy took the turn")
+    void a_meal_before_the_drink() {
+        Observation hungry = EatPolicyTest.hungry(fight(8, "#@.....#", skin("10/20"), EatPolicyTest.food("ration of food", 1)),
+                Hunger.HUNGRY);
+        Brain.Decided decided = decide(hungry);
+        assertTrue(decided.action() instanceof Action.UseItem use && use.action().equals("EAT"), decided.action().toString());
+        assertEquals("eat", decided.decision().policy());
+        // With no food the skin is still drunk.
+        Brain.Decided bare = decide(EatPolicyTest.hungry(fight(8, "#@.....#", skin("10/20")), Hunger.HUNGRY));
+        assertTrue(drinksSkin(bare), bare.action().toString());
+    }
+
+    @Test
     @DisplayName("the gain is the drops needed, at least one, at most the skin holds, 5% of the maximum each")
     void the_gain() {
         assertEquals(10, Dew.gain(fight(6, "#@.....#", skin("10/20"))));
