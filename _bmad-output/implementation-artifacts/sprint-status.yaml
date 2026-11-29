@@ -215,5 +215,5 @@ development_status:
   10-51-drink-the-waterskin: done  # issue #469; drink Policy and descent drink from the waterskin; reach d5 315 to 318, Goo kills 272 to 272 of 480, worst class -6 (Duelist); see docs/results/2026-11-12-10-51-drink-the-waterskin.md
   10-55-wear-and-upgrade-the-armour: done  # issue #478; negative result, nothing merges: both levers reach d5 315 to 301 and Goo 272 to 261 of 480; glyph alone 316 and 273 but fires in 8 of 480 Runs; code on branch story/10-55-wear-and-upgrade-the-armour, see docs/results/2026-11-29-10-55-wear-and-upgrade-the-armour.md
   10-49-missiles-dew-pickup-worth: done  # issue #412 (Closes); ranged.fetch_steps 2 kept (reach d5 280 to 285, Goo 229 to 241 of 480); the other eight levers dropped at full size, see docs/results/2026-11-09-10-49-missiles-dew-pickup-worth.md
-  10-54-close-with-the-dm-100: in-progress  # issue #477; fight Policy closes with a bolt shooter or steps out of its line instead of walking away along it
+  10-54-close-with-the-dm-100: review  # issue #477; fight Policy closes with a bolt shooter or steps out of its line instead of walking away along it; reach d5 361 to 361, Goo 305 to 305 of 480, DM-100 deaths 91 to 58, see docs/results/2026-11-29-10-54-close-with-the-dm-100.md
   epic-10-retrospective: optional

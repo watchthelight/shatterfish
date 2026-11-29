@@ -2,7 +2,7 @@
 title: 'Story 10.54: Close with the DM-100 or break line of sight'
 type: 'feature'
 created: '2026-11-12'
-status: 'in-progress'
+status: 'review'
 baseline_commit: '0b6c9c8d4'
 review_loop_iteration: 0
 context: []
@@ -52,4 +52,4 @@ fight is still approached, a sleeping DM-100 and a DM-100 with a wall between ar
 
 ## Outcome
 
-(to fill after the measure)
+Measured on two ALL-40 slices (480 Runs a side) against main at 5b2e41df4: reach depth 5 361 to 361, Goo kills 305 to 305, no class worse, DM-100 deaths 91 to 58, mean depth of death 5.781 to 5.802. The rule fires in 114 Runs (115 `close`, 190 `cover` reasons). The spared Runs mostly die to Guard and Skeleton instead. Flaw found in the strategy logs: a cover step can be undone by another Policy (4 Runs show 3 or more cycles, 4 at the most). Page: docs/results/2026-11-29-10-54-close-with-the-dm-100.md. Kept on the keep rule; no sequential test run.
