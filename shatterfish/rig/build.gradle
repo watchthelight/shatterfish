@@ -161,6 +161,8 @@ tasks.register('run', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'org.shatterfish.rig.Runner'
     workingDir = rootDir
+    // Only starts child JVMs, one per Run; it plays nothing itself, so it needs no big heap (docs/tooling.md, Run JVM flags).
+    jvmArgs '-XX:+UseSerialGC', '-Xms32m'
     outputs.upToDateWhen { false }
 }
 
@@ -174,6 +176,8 @@ tasks.register('direction', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'org.shatterfish.rig.Direction'
     workingDir = rootDir
+    // Only starts child JVMs, one per Run; it plays nothing itself, so it needs no big heap (docs/tooling.md, Run JVM flags).
+    jvmArgs '-XX:+UseSerialGC', '-Xms32m'
     outputs.upToDateWhen { false }
 }
 
@@ -187,6 +191,8 @@ tasks.register('practice', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'org.shatterfish.rig.PracticeRuns'
     workingDir = rootDir
+    // Only starts child JVMs, one per Run; it plays nothing itself, so it needs no big heap (docs/tooling.md, Run JVM flags).
+    jvmArgs '-XX:+UseSerialGC', '-Xms32m'
     outputs.upToDateWhen { false }
 }
 
@@ -214,6 +220,8 @@ tasks.register('tune', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'org.shatterfish.rig.Tune'
     workingDir = rootDir
+    // Only starts child JVMs, one per Run; it plays nothing itself, so it needs no big heap (docs/tooling.md, Run JVM flags).
+    jvmArgs '-XX:+UseSerialGC', '-Xms32m'
     outputs.upToDateWhen { false }
 }
 
