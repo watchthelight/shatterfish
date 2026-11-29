@@ -1,6 +1,7 @@
 package org.shatterfish.brain;
 
 import org.junit.jupiter.api.DisplayName;
+import org.shatterfish.api.RunLog;
 import org.junit.jupiter.api.Test;
 import org.shatterfish.api.Action;
 import org.shatterfish.api.ActionsSection;
@@ -83,6 +84,27 @@ class BuyPolicyTest {
         assertInstanceOf(Action.Step.class, decided.action());
         assertEquals(screen.hero().cell() + 1, ((Action.Step) decided.action()).cell());
         assertTrue(decided.decision().chosen().why().startsWith("buy: " + RATION + " 100"), decided.decision().chosen().why());
+    }
+
+    @Test
+    @DisplayName("bounced BOUNCES times: the Step back is withheld from the shop Policy too, even when it is the way to the stock")
+    void the_bounce_filter_reaches_the_shop_policy() {
+        Observation here = shop(450, RATION, 100, "#@...S.#");
+        Observation there = shop(450, RATION, 100, "#.@..S.#");
+        int back = there.hero().cell();
+        Memory bouncing = Memory.START;
+        for (int i = 0; i < Memory.BOUNCES + 2; i++) {
+            bouncing = Beliefs.fold(bouncing, i % 2 == 0 ? there : here, FightPolicyTest.KNOWLEDGE);
+        }
+        assertTrue(bouncing.bounces() >= Memory.BOUNCES, "bounces " + bouncing.bounces());
+        assertEquals(back, bouncing.prior(), "the Step back is toward the stock");
+        Brain.Decided decided = brain().decide(here, bouncing.belief());
+        assertNotEquals(new Action.Step(back), decided.action(), decided.decision().toString());
+        for (RunLog.Choice choice : decided.decision().alternatives()) {
+            assertNotEquals(new Action.Step(back), choice.action(), "not even as an alternative");
+        }
+        Brain.Decided fresh = brain().decide(here, brain().update(here, null));
+        assertEquals(new Action.Step(back), fresh.action(), "without the bounces it walks that Step");
     }
 
     /** The Brain's Step onto the stock beside the hero, handed back, and the belief after it. */
