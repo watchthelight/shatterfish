@@ -23,6 +23,7 @@ boss
 bow
 burning
 but
+buy
 by
 cannot
 case
@@ -104,6 +105,7 @@ meat
 more
 move
 near
+needs
 new
 next
 no
