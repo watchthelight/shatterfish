@@ -42,6 +42,7 @@ do
 dodge
 done
 door
+doorway
 down
 drink
 drunk
