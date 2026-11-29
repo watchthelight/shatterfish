@@ -32,6 +32,7 @@ skill drafts new ones; add the new file to this list and to `mkdocs.yml`.
 | [0024](0024-boss-practice-runs.md) | A practice Run starts on the boss floor with a profile kit, is stamped in its header, and is never ranked | accepted | 2026-10-28 |
 | [0025](0025-classloader-isolated-rollout-world.md) | A rollout world in its own class loader, built only from a scrubbed start | proposed | 2026-10-28 |
 | [0026](0026-tunable-registry-and-spsa.md) | The Brain's numbers are tuned by SPSA through a registry; the rules stay code | accepted | 2026-10-28 |
+| [0027](0027-rig-test-shards.md) | The rig tests run in three CI shards chosen by a hash of the class name | accepted | 2026-11-29 |
 
 ## Decisions still to make
 

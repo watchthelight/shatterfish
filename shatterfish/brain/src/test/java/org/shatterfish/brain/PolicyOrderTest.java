@@ -47,6 +47,7 @@ class PolicyOrderTest {
             new Place("answer-prompt", null, "escape", "an open Prompt must be answered before any other Action is valid, so it is asked first"),
             new Place("descend", "tengu", null, "leaves a floor once leaving is worth it, and ranks above explore, which only says when the floor is spent"),
             new Place("douse", "heal", null, "puts out burning by water or bare ground, and declines when an enemy is beside the hero so the fight Policy still gets that wait"),
+            new Place("drink", "escape", "heal", "the waterskin is a renewable heal, so it is spent before a potion and before a gamble on an unknown one"),
             new Place("eat", "fight", null, "eats on a calm screen, or while starving with the enemy not beside the hero, so it ranks below the fight Policy"),
             new Place("equip", "open-chest", null, "wears a better piece on a calm screen, after what was picked up and opened"),
             new Place("escape", "answer-prompt", null, "a harmful cloud costs every turn spent in it, so leaving it ranks above healing and fighting"),
@@ -55,6 +56,7 @@ class PolicyOrderTest {
             new Place("fight", "ranged", "eat", "melee, approach and retreat for what is beside the hero, once the Policies that act at range have declined"),
             new Place("fight-search", "ranged", "fight", "the determinized look-ahead ranks directly above the fight Policy and leaves the wait to it when it declines"),
             new Place("heal", "escape", null, "drinks a known healing potion, and the fight Policy has no drink among its moves, so it ranks above the fight"),
+            new Place("lunge", "zap", "pack", "the Duelist's rapier strike on an enemy two cells off, before the fight Policy waits for it to close"),
             new Place("one-ply", "ranged", "fight", "the one-ply model replaces the fight Policy's choice in a fight, so it ranks directly above it"),
             new Place("open-chest", "pick-up", null, "opens a chest from a calm screen, and the pick-up Policy then takes the heap it spills"),
             new Place("pack", "zap", null, "spends known flame, frost or a wand on a strong enemy that is not yet beside the hero"),
@@ -62,6 +64,7 @@ class PolicyOrderTest {
             new Place("plunge", "explore", null, "jumps into a chasm only when the explore Policy has nothing left to uncover, above the fallback"),
             new Place("ranged", "shoot", null, "throws a plain missile at an approaching enemy, and the fight Policy takes what is beside the hero"),
             new Place("shoot", "pack", null, "shoots the bow at a distant enemy before any missile is thrown or any blow is struck"),
+            new Place("talents", "answer-prompt", "escape", "spending a first-tier talent point takes no game time, so it is taken whenever the screen offers one, once a Prompt is answered"),
             new Place("tengu", "equip", null, "opens the cell of the boss floor with the key, and must come before descend, which would take the entrance stairs"),
             new Place("test-item", "eat", null, "tests unknown items from a calm screen and walks out of its own cloud after, so no walk of the calm Policies ranks above it"),
             new Place("zap", "douse", null, "puts on the Rogue's cloak and the like before the fight Policy strikes from the shadow"));

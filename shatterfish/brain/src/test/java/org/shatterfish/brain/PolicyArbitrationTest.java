@@ -79,7 +79,7 @@ class PolicyArbitrationTest {
     @Test
     @DisplayName("the configuration names the Policies and the memory's version")
     void the_configuration() {
-        assertEquals("policies=answer-prompt,escape,heal,douse,zap,pack,shoot,ranged,fight,eat,test-item,pick-up,open-chest,equip,tengu,descend,explore,plunge,fallback;memory=" + Memory.VERSION + ";weights=" + Screens.WEIGHTS.canonical()
+        assertEquals("policies=answer-prompt,talents,escape,drink,heal,douse,zap,lunge,pack,shoot,ranged,fight,eat,test-item,pick-up,open-chest,equip,tengu,descend,explore,plunge,fallback;memory=" + Memory.VERSION + ";weights=" + Screens.WEIGHTS.canonical()
                 + ";playbook=" + org.shatterfish.api.Playbook.reference("shatterfish").canonical(),
                 Brain.configuration(Screens.WEIGHTS));
     }

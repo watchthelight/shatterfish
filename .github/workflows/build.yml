@@ -83,8 +83,15 @@ jobs:
             tasks: assemble :SPD-classes:check :core:check :desktop:check :api:check :brain:check :overlay:check
           - name: harness
             tasks: :harness:check
-          - name: rig
-            tasks: :rig:check
+          # The rig tests split by a hash of each class's top-level name (ADR-0027): every class
+          # runs in exactly one of the three, with no list to keep. The partition step below
+          # proves it on every run. Keep the three entries in step with the N of K/N.
+          - name: rig 1/3
+            tasks: :rig:check -Pshatterfish.shard=1/3
+          - name: rig 2/3
+            tasks: :rig:check -Pshatterfish.shard=2/3
+          - name: rig 3/3
+            tasks: :rig:check -Pshatterfish.shard=3/3
           - name: codex
             tasks: :codex:check
     steps:
@@ -127,6 +134,20 @@ jobs:
       # ubuntu runner ships an Android SDK, so be explicit that we never want it.
       - name: Build and test
         run: ./gradlew ${{ matrix.tasks }} ${{ steps.codex.outputs.flag }} -Pshatterfish.mobile=off --build-cache --no-daemon --console=plain
+
+      # The rig shards must cover every rig test class exactly once. Gradle's --test-dry-run
+      # selects tests without running them, so this takes seconds once the classes are compiled.
+      # Runs in the shortest job so it adds nothing to the wall time.
+      - name: Check the rig shards partition the rig tests
+        if: startsWith(matrix.name, 'api, brain')
+        env:
+          GRADLE_ARGS: -Pshatterfish.mobile=off --no-daemon
+        run: sh tools/check-rig-shards.sh 3 >> "$GITHUB_STEP_SUMMARY"
+
+      # The class and test count of this job's rig shard, from the results it just wrote.
+      - name: Summarise the rig shard
+        if: always() && startsWith(matrix.name, 'rig ')
+        run: sh tools/summarise-test-results.sh "${{ matrix.name }}" shatterfish/rig/build/test-results/test >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test reports
         if: always()

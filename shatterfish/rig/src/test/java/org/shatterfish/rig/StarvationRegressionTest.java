@@ -28,6 +28,7 @@ import org.shatterfish.harness.boot.HeadlessBoot;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -102,10 +103,28 @@ class StarvationRegressionTest {
                 : "ate " + eaten + ", which wastes more than another food held";
     }
 
-    /** Whether the screen is calm: no Prompt, no enemy drawn. */
+    /** The clouds the Brain's escape rule leaves at once (the same set as {@code Explore.HARMFUL}). */
+    private static final Set<String> HARMFUL_CLOUDS = Set.of("Fire", "ToxicGas", "CorrosiveGas", "ParalyticGas", "EternalFire");
+
+    /** Whether a harmful cloud is drawn on the hero's own cell, which is where the Brain's escape rule enters. */
+    private static boolean inHarmfulCloud(Observation observation) {
+        int cell = observation.hero().cell();
+        return observation.map().blobs().stream()
+                .anyMatch(blob -> blob.cell() == cell && blob.kinds().stream().anyMatch(HARMFUL_CLOUDS::contains));
+    }
+
+    /**
+     * Whether the screen is calm: no Prompt, no enemy drawn, and the hero not standing in a harmful cloud. A meal
+     * eaten inside one is a meal spent while it hurts, so the Brain leaves the cloud first (Escape.java:71-73). This
+     * case first showed in the talents story (10.50, TalentsPolicyTest's Runs): a point spent at level 2 to 6
+     * changes the Run's path, so the hero met a gas screen while hungry that the old path never showed, KTS-LGM-TOD
+     * HUNTRESS salt 1003, a Step to cell 146 chosen as 'escape: ToxicGas'. The screen is judged by what the
+     * Observation draws, never by what the Brain says it is doing.
+     */
     private static boolean calm(Observation observation) {
         return observation.header().prompt() == PromptKind.NONE
-                && observation.actors().actors().stream().map(ActorView::alignment).noneMatch(Alignment.ENEMY::equals);
+                && observation.actors().actors().stream().map(ActorView::alignment).noneMatch(Alignment.ENEMY::equals)
+                && !inHarmfulCloud(observation);
     }
 
     /**
@@ -156,10 +175,13 @@ class StarvationRegressionTest {
             boolean toWater = !eats && decision != null && ("eat: water".equals(decision.chosen().why())
                     || decision.chosen().why().startsWith("search ahead")
                     && !decision.alternatives().isEmpty() && "eat: water".equals(decision.alternatives().get(0).why()));
+            // A talent point takes no game time (Hero.java:377-388), so the screen after it is the same screen, and the meal follows.
+            boolean spendsPoint = chosen instanceof Action.Talent;
             if (mustEat(observation)) {
                 mustEat++;
-                if (!eats && !toWater) {
-                    broken.add(observation.hero().hunger() + " with food, calm, and the Brain chose " + chosen);
+                if (!eats && !toWater && !spendsPoint) {
+                    broken.add(observation.hero().hunger() + " with food, calm, and the Brain chose " + chosen
+                            + (decision == null ? "" : " (" + decision.chosen().why() + ")"));
                 }
             }
             if (eats) {
@@ -170,7 +192,7 @@ class StarvationRegressionTest {
             }
             if (starvingWithFood(observation)) {
                 starvingSeen++;
-                starvingStreak = eats ? 0 : toWater ? starvingStreak : starvingStreak + 1;
+                starvingStreak = eats ? 0 : toWater || spendsPoint ? starvingStreak : starvingStreak + 1;
                 if (starvingStreak == STARVING_WAITS) {
                     broken.add("starving with food held for " + STARVING_WAITS + " waits without eating, the last with "
                             + observation.actors().actors().size() + " actors in view");
