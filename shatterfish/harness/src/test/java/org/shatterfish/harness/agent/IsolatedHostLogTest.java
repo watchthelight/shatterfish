@@ -82,9 +82,9 @@ class IsolatedHostLogTest {
                 throw new AssertionError("the Run ended (" + halt.reason() + ") before wait " + at);
             }
             Observation observation = new Observer().observe();
-            // The first fightable wait from {@code at} on: a change to the Brain moves where on the Run a given
+            // The first fightable wait from {@code at} on that the scrub accepts (a chest in view is declined, audit B2): a change to the Brain moves where on the Run a given
             // wait index falls, and the case needs a fight to roll out, not that exact wait (#409).
-            if (halt.waitIndex() >= at && SimulatorSpeed.fightable(observation)) {
+            if (halt.waitIndex() >= at && SimulatorSpeed.fightable(observation) && FightFixture.scrubAccepts(driver)) {
                 return observation;
             }
             executor.execute(observation, brain.decide(observation));
