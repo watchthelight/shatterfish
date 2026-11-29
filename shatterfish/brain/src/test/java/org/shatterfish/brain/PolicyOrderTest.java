@@ -138,6 +138,11 @@ class PolicyOrderTest {
         return problems;
     }
 
+    /** The problems of {@code names} as the Policies of {@code model}, against the lines that name that model. */
+    static List<String> problemsFor(Brain.Model model, List<String> names) {
+        return problems(names, linesOf(model));
+    }
+
     /** The lines that name {@code model}, in the order they are typed. */
     private static List<Place> linesOf(Brain.Model model) {
         return PLACES.stream().filter(place -> place.models().contains(model)).toList();
@@ -173,7 +178,7 @@ class PolicyOrderTest {
     void the_check_bites() {
         List<String> order = Brain.policyNames(Brain.Model.BASELINE);
 
-        List<Place> without = new ArrayList<>(PLACES);
+        List<Place> without = new ArrayList<>(linesOf(Brain.Model.BASELINE));
         without.removeIf(place -> place.name().equals("tengu"));
         assertTrue(problems(order, without).stream().anyMatch(p -> p.startsWith("tengu is in the Brain's order and has no line")),
                 "a Policy added to the Brain with no line fails");
@@ -191,14 +196,14 @@ class PolicyOrderTest {
         List<String> swapped = new ArrayList<>(order);
         swapped.set(swapped.indexOf("eat"), "test-item");
         swapped.set(swapped.lastIndexOf("test-item"), "eat");
-        assertTrue(problems(swapped, PLACES).stream().anyMatch(p -> p.contains("stated to rank")), "a moved Policy fails");
+        assertTrue(problems(swapped, linesOf(Brain.Model.BASELINE)).stream().anyMatch(p -> p.contains("stated to rank")), "a moved Policy fails");
 
         // Two stories each add a Policy between ranged and fight, each with its own complete line: the lines are
         // consistent one by one, and the pair between the two new Policies is stated by neither.
         List<String> both = new ArrayList<>(order);
         both.add(both.indexOf("fight"), "alpha");
         both.add(both.indexOf("fight"), "beta");
-        List<Place> places = new ArrayList<>(PLACES);
+        List<Place> places = new ArrayList<>(linesOf(Brain.Model.BASELINE));
         places.add(new Place("alpha", "ranged", "fight", ALL, "added by one story between ranged and fight, as a test of the check"));
         places.add(new Place("beta", "ranged", "fight", ALL, "added by another story between ranged and fight, as a test of the check"));
         List<String> problems = problems(both, places);
@@ -208,7 +213,7 @@ class PolicyOrderTest {
         List<String> apart = new ArrayList<>(order);
         apart.add(apart.indexOf("fight"), "alpha");
         apart.add(apart.indexOf("plunge"), "beta");
-        List<Place> apartPlaces = new ArrayList<>(PLACES);
+        List<Place> apartPlaces = new ArrayList<>(linesOf(Brain.Model.BASELINE));
         apartPlaces.add(new Place("alpha", "ranged", "fight", ALL, "added by one story between ranged and fight, as a test of the check"));
         apartPlaces.add(new Place("beta", "explore", "plunge", ALL, "added by another story between explore and plunge, as a test of the check"));
         assertEquals(List.of(), problems(apart, apartPlaces));
