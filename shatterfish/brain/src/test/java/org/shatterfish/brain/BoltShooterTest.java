@@ -189,7 +189,7 @@ class BoltShooterTest {
     }
 
     @Test
-    @DisplayName("a line is cut by a wall or a closed door between them and by a character in the way, not by a cell never shown")
+    @DisplayName("a line is cut by a wall between them and by a character in the way, not by a cell never shown")
     void exposure_is_by_what_is_shown() {
         Observation clear = screen(5, OPEN_ROOM);
         assertTrue(Fight.exposed(clear, cell(clear, 8, 2), cell(clear, 3, 2)));
@@ -207,5 +207,13 @@ class BoltShooterTest {
                 "#.........#",
                 "###########");
         assertTrue(Fight.exposed(unseen, cell(unseen, 8, 2), cell(unseen, 2, 2)), "a cell never shown may be open");
+        Observation crowded = screen(5,
+                "###########",
+                "#.........#",
+                "#.@..r.r..#",
+                "#.........#",
+                "###########");
+        assertFalse(Fight.exposed(crowded, cell(crowded, 7, 2), cell(crowded, 2, 2)), "a character in the way cuts the line");
+        assertTrue(Fight.exposed(crowded, cell(crowded, 5, 2), cell(crowded, 2, 2)), "the nearer one has the line");
     }
 }
