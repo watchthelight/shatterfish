@@ -883,12 +883,8 @@ public final class Runner {
     private static Process child(Path out, Path working, SeedSet.Entry triple, long salt,
                                  String brain, String commit, String machine, int cap,
                                  String registration, Path codex, Path weights, Path playbooks, String tunables) throws IOException {
-        Path java = Path.of(System.getProperty("java.home"), "bin", "java");
-        Path exe = Path.of(java + ".exe");
-        List<String> command = new ArrayList<>(List.of(
-                Files.exists(exe) ? exe.toString() : java.toString(),
-                "-cp", System.getProperty("java.class.path"),
-                RunOne.class.getName(),
+        List<String> command = playJvm(System.getProperty("java.class.path"), RunOne.class.getName());
+        command.addAll(List.of(
                 RunOne.SEED, Long.toString(triple.seed()),
                 RunOne.CLASS, triple.heroClass().name(),
                 RunOne.SALT, Long.toString(salt),
@@ -994,6 +990,29 @@ public final class Runner {
         Path java = Path.of(System.getProperty("java.home"), "bin", "java");
         Path exe = Path.of(java + ".exe");
         return Files.exists(exe) ? exe : java;
+    }
+
+    /**
+     * The JVM flags every child that plays a Run is started with. A Run is its own JVM and lives
+     * about half a minute, so the default tiered compiler and the parallel collector spend most of
+     * it compiling and commit most of a gigabyte. The serial collector with a small initial heap
+     * and the first compiler tier alone play the same Run (the same chain, tested) on less than
+     * half the CPU and a seventh of the memory. There is no heap cap: it would add a way to fail.
+     * Measurements and how to repeat them are in docs/tooling.md, "Run JVM flags".
+     */
+    static List<String> runJvmFlags() {
+        return List.of("-XX:+UseSerialGC", "-Xms32m", "-XX:TieredStopAtLevel=1");
+    }
+
+    /** The head of a child's command that plays a Run: the Java executable, the Run flags, the classpath, the main class. */
+    static List<String> playJvm(String classpath, String mainClass) {
+        List<String> command = new ArrayList<>();
+        command.add(javaExecutable().toString());
+        command.addAll(runJvmFlags());
+        command.add("-cp");
+        command.add(classpath);
+        command.add(mainClass);
+        return command;
     }
 
     /** This process's classpath, which a child inherits. */
