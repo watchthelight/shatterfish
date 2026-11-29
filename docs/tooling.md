@@ -177,7 +177,8 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
 
 - **`merge-queue.sh <PR>[:<sprint key>] ...`** merges pull requests one at a time. Each waits for
   the PR's checks, takes a merge lock, merges `--no-ff` as `watchthelight` in the worktree
-  `.claude/worktrees/merge` (created if missing), and runs the local gate: `assemble`,
+  `.claude/worktrees/merge` (created if missing), waits at `gradle-gate.sh` for room on the
+  machine, and runs the local gate: `assemble`,
   `testClasses`, `:api:test :brain:test :overlay:test` and `mkdocs build --strict`. A failing
   test class is retried once alone, for at most three classes. The harness and rig tests are not
   repeated here; they ran in the PR's CI and run again on main. A merge makes **one push**:
@@ -189,7 +190,12 @@ output) goes in the folder named by the environment variable `SF_STATE`, which d
   the number in `$SF_STATE/gw.cap` (2 if the file is absent; read on every check, so changing it
   needs no restart), fewer than 16 `java.exe` in all, at least 8 GB of RAM free, and commit charge
   under 72%. One waiter checks at a time, and the lock stays 180 seconds after the gate opens so
-  the new job shows up in the next check.
+  the new job shows up in the next check. The waiter that holds the lock touches it on every
+  check. A lock that nobody has touched for five minutes belongs to a waiter that died, and the
+  next waiter takes it. `SF_GATE_LOCK_POLL` (seconds, 15 by default) sets how often a waiter
+  tries for the lock; the merge queue uses 1, so a merge goes ahead of measurements and tests.
+  `sh tools/test-gradle-gate.sh` checks the refresh in about a minute, with its own state folder;
+  run it after any change to the gate. CI does not run it.
 - **`throttle.ps1`** keeps every `java.exe` at Idle priority on all logical cores, so the desktop
   stays usable while the rig runs.
 - **`watchdog.ps1`** stops every `java.exe` and logs to `$SF_STATE/watchdog.log` when there are
